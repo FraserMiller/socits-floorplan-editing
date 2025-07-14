@@ -1,18 +1,47 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+
+from argon2 import PasswordHasher
+from typing import Annotated
 from pydantic import BaseModel
 
-app = FastAPI()
+JWT_KEY = "replace me with EdDSA"
+PEPPER = "make this a secure enviroment var maybe?"
 
-# Model for handling login
-class LoginQuery(BaseModel):
-    username: str
-    password: str
+app = FastAPI()
+Oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+password_hasher = PasswordHasher()
+
+class UserLogin(BaseModel):
+    email_hashed: str
+    password_hashed: str
+
+class UserLoginDb(UserLogin):
+    salt: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    username: str | None=None
+
+def verify_password(passwrd: str, salt: str,stored_passwrd: str) -> bool:
+    try:
+        passwrd_salted = password_hasher.hash(f'{passwrd}{salt}')    
+        result = password_hasher.verify(password_hasher.hash(f'{passwrd_salted}{PEPPER}'),stored_passwrd)
+        return result 
+    except: 
+        return False
+
+def get_user_login_info(email: str) -> UserLoginDb | None:
+    return None
 
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
 
-@app.post("/login/")
-async def login(log_q: LoginQuery):
-    print(f'Username:{log_q.username} Password:{log_q.password}') 
-    return 'request received'
+@app.post("/token")
+async def login(token : Annotated[str, Depends(Oauth2_scheme)]):
+    return {"token": token} 
+
