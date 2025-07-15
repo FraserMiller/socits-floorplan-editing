@@ -5,17 +5,20 @@ from argon2 import PasswordHasher
 from typing import Annotated
 from pydantic import BaseModel
 
+# Secret key used for JWT token signing
 JWT_KEY = "replace me with EdDSA"
+# Secret key used for peppering password table 
 PEPPER = "make this a secure enviroment var maybe?"
 
 app = FastAPI()
 Oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
-password_hasher = PasswordHasher()
+password_hasher = PasswordHasher() # Argon2
 
+# Model for reading user info from frontend
 class UserLogin(BaseModel):
     email_hashed: str
     password_hashed: str
-
+# Extention of UserLogin model to hold password salt on DB entries
 class UserLoginDb(UserLogin):
     salt: str
 
@@ -26,6 +29,10 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     username: str | None=None
 
+# Takes password, salt and stored_password
+# returns: 
+#   TRUE if hash(hash(password+salt)+pepper) matches sorted_password
+#   FALSE otherwise
 def verify_password(passwrd: str, salt: str,stored_passwrd: str) -> bool:
     try:
         passwrd_salted = password_hasher.hash(f'{passwrd}{salt}')    
@@ -33,6 +40,7 @@ def verify_password(passwrd: str, salt: str,stored_passwrd: str) -> bool:
         return result 
     except: 
         return False
+
 
 def get_user_login_info(email: str) -> UserLoginDb | None:
     return None
