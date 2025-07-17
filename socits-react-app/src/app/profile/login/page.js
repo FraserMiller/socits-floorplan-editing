@@ -1,6 +1,19 @@
+'use client'
+import userLoginRequest from '/src/app/_data-access/api-routes'
+import LoginForm from './LoginForm'
 function Login(){
+
+    async function onSubmit(event){
+        event.preventDefault()
+        const formData = new FormData(event.target)
+        const response = await userLoginRequest(formData)
+    }
+
     return(
-        <h1>LOGIN</h1>
+        <div>
+            <h1>LOGIN</h1>
+            <LoginForm loginMethod={onSubmit}/>
+        </div>
     )
 }
 
