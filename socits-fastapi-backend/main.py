@@ -1,16 +1,34 @@
 from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from argon2 import PasswordHasher
 from typing import Annotated
 from pydantic import BaseModel
 
+app = FastAPI()
+
 # Secret key used for JWT token signing
 JWT_KEY = "replace me with EdDSA"
 # Secret key used for peppering password table 
 PEPPER = "make this a secure enviroment var maybe?"
 
-app = FastAPI()
+#CORS config
+origins= [
+        "http://localhost:3000",
+        "http://localhost"
+        ]
+origins_regex = "http://localhost:[0-9]{1,5}"
+        
+app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_origin_regex=origins_regex,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"]
+        )
+
 Oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 password_hasher = PasswordHasher() # Argon2
 
@@ -51,5 +69,6 @@ async def root():
 
 @app.post("/token")
 async def login(token : Annotated[str, Depends(Oauth2_scheme)]):
+    print(token)
     return {"token": token} 
 
