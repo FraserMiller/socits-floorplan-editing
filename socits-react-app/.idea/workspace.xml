@@ -5,8 +5,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7f60bfb7-8ec0-4078-b4b0-7cdcd9d15dd8" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/profile/login/LoginForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/LoginForm.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/profile/login/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/page.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -16,6 +18,7 @@
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
+        <option value="JSX File" />
         <option value="JavaScript File" />
       </list>
     </option>
@@ -62,6 +65,7 @@
       <updated>1752594865300</updated>
       <workItem from="1752594866402" duration="1013000" />
       <workItem from="1752595898256" duration="1186000" />
+      <workItem from="1753997444361" duration="5124000" />
     </task>
     <servers />
   </component>

@@ -7,6 +7,7 @@ function Login(){
         event.preventDefault()
         const formData = new FormData(event.target)
         const response = await userLoginRequest(formData)
+        console.log(response)
     }
 
     return(
