@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./socits-fastapi-backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./socits-fastapi-backend:/app
+      - /app/node_modules
+    environment:
+      - PYTHONPATH=/app
+    networks:
+      - socits-network
+
+  frontend:
+    build:
+      context: ./socits-react-app
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./socits-react-app:/app
+      - /app/node_modules
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - socits-network
+
+networks:
+  socits-network:
+    driver: bridge
