@@ -1,6 +1,28 @@
 version: "3.8"
 
 services:
+
+  db:
+    image: postgres
+    restart: always
+    environment:
+       POSTGRES_PASSWORD: "example"
+    networks:
+      - socits-network
+    volumes:
+      - socits-dev-db:/var/lib/postgresql/data
+
+  # this is a PHP frontend that allows us to directly access the DB
+  adminer:
+    image: adminer
+    restart: always
+    depends_on:
+      - db
+    networks:
+      - socits-network
+    ports:
+      - 8080:8080
+
   backend:
     build:
       context: ./socits-fastapi-backend
@@ -12,6 +34,8 @@ services:
       - /app/node_modules
     environment:
       - PYTHONPATH=/app
+    depends_on:
+      - db
     networks:
       - socits-network
 
@@ -34,3 +58,6 @@ services:
 networks:
   socits-network:
     driver: bridge
+
+volumes:
+  socits-dev-db:
