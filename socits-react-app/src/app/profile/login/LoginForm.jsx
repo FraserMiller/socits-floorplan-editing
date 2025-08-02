@@ -6,7 +6,7 @@ function LoginForm(props) {
     return(
         <form method={"post"} onSubmit={props.loginMethod}>
             <label>Email:</label><br/>
-            <input type={"text"} id={"email"} name={"email"}/><br/>
+            <input type={"text"} id={"username"} name={"username"}/><br/>
             <label>Password:</label><br/>
             <input type={"password"} id={"password"} name={"password"}/><br/>
             <button type={"submit"}>Login</button>

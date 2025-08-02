@@ -14,16 +14,11 @@ JWT_KEY = "replace me with EdDSA"
 PEPPER = "make this a secure enviroment var maybe?"
 
 #CORS config
-origins= [
-        "http://localhost:3000",
-        "http://localhost"
-        ]
-origins_regex = "http://localhost:[0-9]{1,5}"
+origins= ['http://localhost:3000',]
         
 app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        allow_origin_regex=origins_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"]
@@ -68,7 +63,7 @@ async def root():
     return {"message": "Hello World"}
 
 @app.post("/token")
-async def login(token : Annotated[str, Depends(Oauth2_scheme)]):
-    print(token)
-    return {"token": token} 
-
+async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]):
+    print("login attempt:" + form_data.username)
+    token= "fake token"
+    return {"token": token}
