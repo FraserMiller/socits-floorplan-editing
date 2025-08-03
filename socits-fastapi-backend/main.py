@@ -5,8 +5,16 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from argon2 import PasswordHasher
 from typing import Annotated
 from pydantic import BaseModel
+from sqlmodel import SQLModel,create_engine 
+from db_interface.constants import DB_URL
 
+# Initiates FASTAPI instance
 app = FastAPI()
+
+# Initiats DB instance
+engine = create_engine(DB_URL, echo=True)
+SQLModel.metadata.create_all(engine)
+
 
 # Secret key used for JWT token signing
 JWT_KEY = "replace me with EdDSA"

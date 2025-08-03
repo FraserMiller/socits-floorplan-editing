@@ -7,10 +7,12 @@ services:
     restart: always
     environment:
        POSTGRES_PASSWORD: "example"
+       POSTGRES_USER: "postgres"
+       POSTGRES_DB: "socits_db"
     networks:
       - socits-network
-    volumes:
-      - socits-dev-db:/var/lib/postgresql/data
+#    volumes:
+#      - socits-dev-db:/var/lib/postgresql/data
 
   # this is a PHP frontend that allows us to directly access the DB
   adminer:
@@ -59,5 +61,5 @@ networks:
   socits-network:
     driver: bridge
 
-volumes:
-  socits-dev-db:
+#volumes:
+#  socits-dev-db:
