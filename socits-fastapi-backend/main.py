@@ -27,21 +27,6 @@ app.add_middleware(
 Oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 password_hasher = PasswordHasher() # Argon2
 
-# Model for reading user info from frontend
-class UserLogin(BaseModel):
-    email_hashed: str
-    password_hashed: str
-# Extention of UserLogin model to hold password salt on DB entries
-class UserLoginDb(UserLogin):
-    salt: str
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
-
-class TokenData(BaseModel):
-    username: str | None=None
-
 # Takes password, salt and stored_password
 # returns: 
 #   TRUE if hash(hash(password+salt)+pepper) matches sorted_password
@@ -53,10 +38,6 @@ def verify_password(passwrd: str, salt: str,stored_passwrd: str) -> bool:
         return result 
     except: 
         return False
-
-
-def get_user_login_info(email: str) -> UserLoginDb | None:
-    return None
 
 @app.get("/")
 async def root():
