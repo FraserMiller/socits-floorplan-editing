@@ -1,10 +1,9 @@
 from sqlalchemy import URL
 #URL must follow a spesific format, see https://docs.sqlalchemy.org/en/14/core/engines.html for details
-_DB_NAME = "postgresql"
-_DB_DRIVER = "pyscopg2"
+_DB_NAME = "postgresql+psycopg2"
 _DB_PASSWORD = "example"
 _DB_USERNAME = "postgres"
-_DB_HOST = "0.0.0.0"
+_DB_HOST = "db"
 _DB_PORT = 5432 
 _DB_FILE = "socits_db"
 
