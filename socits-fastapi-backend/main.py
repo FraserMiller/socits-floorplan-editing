@@ -5,8 +5,16 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from argon2 import PasswordHasher
 from typing import Annotated
 from pydantic import BaseModel
+from sqlmodel import SQLModel,create_engine 
+from db_interface.constants import DB_URL
 
+# Initiates FASTAPI instance
 app = FastAPI()
+
+# Initiats DB instance
+engine = create_engine(DB_URL, echo=True)
+SQLModel.metadata.create_all(engine)
+
 
 # Secret key used for JWT token signing
 JWT_KEY = "replace me with EdDSA"
@@ -27,21 +35,6 @@ app.add_middleware(
 Oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 password_hasher = PasswordHasher() # Argon2
 
-# Model for reading user info from frontend
-class UserLogin(BaseModel):
-    email_hashed: str
-    password_hashed: str
-# Extention of UserLogin model to hold password salt on DB entries
-class UserLoginDb(UserLogin):
-    salt: str
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
-
-class TokenData(BaseModel):
-    username: str | None=None
-
 # Takes password, salt and stored_password
 # returns: 
 #   TRUE if hash(hash(password+salt)+pepper) matches sorted_password
@@ -53,10 +46,6 @@ def verify_password(passwrd: str, salt: str,stored_passwrd: str) -> bool:
         return result 
     except: 
         return False
-
-
-def get_user_login_info(email: str) -> UserLoginDb | None:
-    return None
 
 @app.get("/")
 async def root():

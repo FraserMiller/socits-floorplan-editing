@@ -1,6 +1,37 @@
 version: "3.8"
 
 services:
+
+  db:
+    image: postgres
+    restart: always
+    environment:
+       POSTGRES_PASSWORD: "example"
+       POSTGRES_USER: "postgres"
+       POSTGRES_DB: "socits_db"
+       PGUSER: "postgres"
+    ports: 
+      - "5432:5432"
+    networks:
+      - socits-network
+    # Health check required to allow db to ready up before backend attempts connection
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready","-q","-d","${POSTGRES_DB}","-U","${POSTGRES_USER}"]
+      interval: 1s
+      timeout: 5s
+      retries: 10
+
+  # this is a PHP frontend that allows us to directly access the DB
+  adminer:
+    image: adminer
+    restart: always
+    depends_on:
+      - db
+    networks:
+      - socits-network
+    ports:
+      - 8080:8080
+
   backend:
     build:
       context: ./socits-fastapi-backend
@@ -12,6 +43,9 @@ services:
       - /app/node_modules
     environment:
       - PYTHONPATH=/app
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - socits-network
 
@@ -34,3 +68,6 @@ services:
 networks:
   socits-network:
     driver: bridge
+
+#volumes:
+#  socits-dev-db:
