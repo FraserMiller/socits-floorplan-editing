@@ -1,4 +1,4 @@
-from sqlmodel import Field, SQLModel, Relationship
+from sqlmodel import Field, SQLModel, Relationship, Column, LargeBinary
 
 class User_Role(SQLModel, table=True):
     id: int | None = Field(primary_key=True, default=None)
@@ -11,8 +11,9 @@ class User(SQLModel, table=True):
     user_role_id: int | None = Field(default= None, foreign_key="user_role.id")
     user_role : User_Role | None = Relationship(back_populates="users")
 
-class User_Passwords(SQLModel, table=True):
+class User_Password(SQLModel, table=True):
     id : int | None = Field(primary_key=True, default=None)
-    user : int = Field(foreign_key="user.id", default=None)
+    user_id : int | None = Field(foreign_key="user.id", default=None)
     password : str
-    salt : str
+    salt : bytes = Field(sa_column=Column(LargeBinary))
+
