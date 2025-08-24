@@ -10,3 +10,6 @@ class TokenPayload(BaseModel):
     exp : datetime
     role : str
 
+class ResetPassword(BaseModel):
+    sub : str
+    exp : datetime

@@ -10,13 +10,13 @@ from jwt.exceptions import InvalidTokenError
 from datetime import timedelta, datetime, timezone
 import uvicorn
 from sqlmodel import create_engine, SQLModel
+from pydantic import ValidationError
+from fastapi_mail import FastMail, MessageSchema, MessageType
 
 from db_interface import user as user_db
 from db_interface.db_url import DB_URL 
 import models
-from pydantic import ValidationError
-
-from models.error import loc_to_dot_sep
+import mail
 
 # Initiates FASTAPI instance
 @asynccontextmanager
@@ -91,6 +91,20 @@ async def create_access_token(username: str, role : str ,expire_delta: timedelta
     jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,JWT_ALG)
     return jwt_encoded
 
+async def create_password_reset_token(username: str, expire_delta: timedelta | None):
+    expire = datetime.now(timezone.utc) + timedelta(minutes=JWT_EXP)
+    if expire_delta != None:
+            expire = datetime.now(timezone.utc) + expire_delta
+
+    rpt = dict(models.token.ResetPassword(
+            sub = username,
+            exp = expire
+            ))
+
+    jwt_encoded = jwt.encode(rpt, JWT_KEY, JWT_ALG)
+    return jwt_encoded
+
+
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -117,6 +131,7 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> 
                 headers = {"WWW-Authenticate": "bearer"},
                 )
 
+# TODO add security to this so ppl cant just send jsons with random admins
 @app.post("/create_user")
 async def create_user(new_user : models.user.New_User) -> models.user.Public_User:
     try:
@@ -144,6 +159,28 @@ async def create_user(new_user : models.user.New_User) -> models.user.Public_Use
                     headers = {"WWW-Authenticate" : "bearer"}
                    )
 
+@app.get("/forgot_password")
+async def forgot_passowrd(request : models.password_reset.PasswordResetRequest):
+    user = await user_db.get_user(username= request.email)
+    if user:
+        print(f"Password Reset Request: User {request.email} not found, nothing to do...")
+        return None
+
+    token = await create_password_reset_token(username=request.email, expire_delta= None )
+    url = f"http://localhost:8000/reset_password/{token}"
+
+    email = {"reset link" : url}
+
+    message = MessageSchema(
+            subject= "Socits Password Reset",
+            recipients = ["fraser.miller@glasgow.ac.uk"],
+            template_body= email,
+            subtype = MessageType.html
+            )
+
+
+@app.post("/reset_password")
+async def reset_password(token)
+
+
     
-
-

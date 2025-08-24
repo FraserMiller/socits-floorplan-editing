@@ -1,2 +1,2 @@
-__all__=["token", "user", "error"]
-from . import token, user, error
+__all__=["token", "user", "error", "password_reset"]
+from . import token, user, error, password_reset
