@@ -20,6 +20,8 @@ export default function LayoutsDashboard() {
   const [roomName, setRoomName] = useState('')
   const [editingRoomId, setEditingRoomId] = useState(null)
   const [layoutName, setLayoutName] = useState('')
+  const [showGridSizeModal, setShowGridSizeModal] = useState(false)
+  const [tempGridSize, setTempGridSize] = useState({ rows: 20, cols: 20 })
 
   // Initialize grid
   useEffect(() => {
@@ -41,8 +43,10 @@ export default function LayoutsDashboard() {
     setIsDeleting(false)
     setShowRoomNameModal(false)
     setShowRoomEditModal(false)
+    setShowGridSizeModal(false)
     setRoomName('')
     setEditingRoomId(null)
+    setTempGridSize(gridSize) // Use current gridSize instead of hardcoded value
     const newGrid = Array(gridSize.rows).fill(null).map(() => 
       Array(gridSize.cols).fill(null)
     )
@@ -55,15 +59,18 @@ export default function LayoutsDashboard() {
     setEditingLayoutId(layout.id)
     setLayoutName(layout.name)
     setRooms(layout.rooms || [])
-    setGrid(layout.grid || Array(gridSize.rows).fill(null).map(() => Array(gridSize.cols).fill(null)))
+    setGridSize(layout.gridSize || { rows: 20, cols: 20 })
+    setGrid(layout.grid || Array(layout.gridSize?.rows || 20).fill(null).map(() => Array(layout.gridSize?.cols || 20).fill(null)))
     setCurrentRoom(null)
     setSelectedRoom(null)
     setIsDrawing(false)
     setIsDeleting(false)
     setShowRoomNameModal(false)
     setShowRoomEditModal(false)
+    setShowGridSizeModal(false)
     setRoomName('')
     setEditingRoomId(null)
+    setTempGridSize(layout.gridSize || { rows: 20, cols: 20 })
   }
 
   const handleDeleteLayout = (layoutId) => {
@@ -252,7 +259,8 @@ export default function LayoutsDashboard() {
   }
 
   const handleRoomClick = (roomId) => {
-    setSelectedRoom(roomId)
+    // Toggle selection - if clicking the same room, deselect it
+    setSelectedRoom(prevSelectedRoom => prevSelectedRoom === roomId ? null : roomId)
   }
 
   const handleEditRoomName = (roomId) => {
@@ -283,6 +291,91 @@ export default function LayoutsDashboard() {
     setGrid(newGrid)
     setRooms(prev => prev.filter(room => room.id !== roomId))
     setSelectedRoom(null)
+  }
+
+  const handleChangeGridSize = () => {
+    setShowGridSizeModal(true)
+    setTempGridSize(gridSize)
+  }
+
+  const handleSaveGridSize = () => {
+    // Validate grid size
+    if (tempGridSize.rows < 5 || tempGridSize.rows > 100 || tempGridSize.cols < 5 || tempGridSize.cols > 100) {
+      alert('Grid size must be between 5x5 and 100x100')
+      return
+    }
+
+    // Create new grid with new size
+    const newGrid = Array(tempGridSize.rows).fill(null).map(() => 
+      Array(tempGridSize.cols).fill(null)
+    )
+
+    // If we're editing an existing layout, try to preserve existing rooms
+    if (isEditing && rooms.length > 0) {
+      rooms.forEach(room => {
+        room.cells.forEach(cell => {
+          if (cell.row < tempGridSize.rows && cell.col < tempGridSize.cols) {
+            newGrid[cell.row][cell.col] = room.id
+          }
+        })
+      })
+      
+      // Remove rooms that are completely outside the new grid
+      const validRooms = rooms.filter(room => 
+        room.cells.some(cell => cell.row < tempGridSize.rows && cell.col < tempGridSize.cols)
+      )
+      
+      // Update rooms to only include cells within the new grid
+      const updatedRooms = validRooms.map(room => ({
+        ...room,
+        cells: room.cells.filter(cell => cell.row < tempGridSize.rows && cell.col < tempGridSize.cols)
+      }))
+      
+      setRooms(updatedRooms)
+    }
+
+    setGridSize(tempGridSize)
+    setGrid(newGrid)
+    setShowGridSizeModal(false)
+  }
+
+  const exportLayoutToCSV = (layout) => {
+    // Create CSV content
+    let csvContent = 'Layout Name,Grid Size,Room ID,Room Name,Room Color,Row,Column\n'
+    
+    // Add room data - each row represents one cell
+    layout.rooms.forEach(room => {
+      room.cells.forEach(cell => {
+        csvContent += `"${layout.name}","${layout.gridSize.rows}x${layout.gridSize.cols}","${room.id}","${room.name}","${room.color}",${cell.row},${cell.col}\n`
+      })
+    })
+    
+    // Create and download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(blob)
+    link.setAttribute('href', url)
+    link.setAttribute('download', `${layout.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_floorplan.csv`)
+    link.style.visibility = 'hidden'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
+  const exportCurrentLayoutToCSV = () => {
+    if (!layoutName.trim() || rooms.length === 0) {
+      alert('Please save the layout first before exporting')
+      return
+    }
+    
+    const currentLayout = {
+      name: layoutName,
+      gridSize: gridSize,
+      rooms: rooms,
+      grid: grid
+    }
+    
+    exportLayoutToCSV(currentLayout)
   }
 
   const getCellColor = (cellValue) => {
@@ -327,20 +420,27 @@ export default function LayoutsDashboard() {
                     layouts.map((layout) => (
                     <div key={layout.id} className="flex items-center justify-between p-4 border rounded">
                       <span className="text-gray-900">{layout.name}</span>
-                                        <div className="flex space-x-2">
-                    <button 
-                      onClick={() => handleEditLayout(layout)}
-                      className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
-                    >
-                      Edit
-                    </button>
-                    <button 
-                      onClick={() => handleDeleteLayout(layout.id)}
-                      className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700"
-                    >
-                      Delete
-                    </button>
-                  </div>
+                      <div className="flex space-x-2">
+                        <button 
+                          onClick={() => exportLayoutToCSV(layout)}
+                          className="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700"
+                          title="Export to CSV"
+                        >
+                          Export
+                        </button>
+                        <button 
+                          onClick={() => handleEditLayout(layout)}
+                          className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                        >
+                          Edit
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteLayout(layout.id)}
+                          className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))
                 )}
@@ -370,6 +470,14 @@ export default function LayoutsDashboard() {
                  >
                    {isEditing ? 'Update Layout' : 'Save Layout'}
                  </button>
+                 <button 
+                   onClick={exportCurrentLayoutToCSV}
+                   disabled={!layoutName.trim() || rooms.length === 0}
+                   className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 disabled:bg-gray-400"
+                   title="Export current layout to CSV"
+                 >
+                   Export
+                 </button>
                 <button 
                   onClick={() => {
                     setIsCreating(false)
@@ -388,17 +496,30 @@ export default function LayoutsDashboard() {
               {/* Grid Canvas */}
               <div className="flex-1">
                 <div className="bg-white rounded-lg shadow p-6">
-                  <h2 className="text-lg font-medium mb-4">Floor Plan Grid</h2>
-                                     <div className="mb-4">
-                     <p className="text-sm text-gray-700 mb-2 font-medium">
-                       Click and drag to create rooms. Each room will be assigned a random color.
-                     </p>
-                     <div className="flex items-center space-x-2 text-xs text-gray-700 font-medium">
-                       <span>• Left click and drag to create/expand rooms</span>
-                       <span>• Right click and drag to delete cells</span>
-                       <span>• Release to finish</span>
-                     </div>
-                   </div>
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-lg font-medium">Floor Plan Grid</h2>
+                    <div className="flex items-center space-x-4">
+                      <span className="text-sm text-gray-600">
+                        Current size: {gridSize.rows} × {gridSize.cols}
+                      </span>
+                      <button
+                        onClick={handleChangeGridSize}
+                        className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                      >
+                        Change Size
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mb-4">
+                    <p className="text-sm text-gray-700 mb-2 font-medium">
+                      Click and drag to create rooms. Each room will be assigned a random color.
+                    </p>
+                    <div className="flex items-center space-x-2 text-xs text-gray-700 font-medium">
+                      <span>• Left click and drag to create/expand rooms</span>
+                      <span>• Right click and drag to delete cells</span>
+                      <span>• Release to finish</span>
+                    </div>
+                  </div>
                   
                                      <div 
                      className="grid gap-0 border border-gray-300 select-none"
@@ -554,6 +675,66 @@ export default function LayoutsDashboard() {
                   className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
                 >
                   Save
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Grid Size Modal */}
+        {showGridSizeModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-96">
+              <h3 className="text-lg font-medium mb-4">Change Grid Size</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Set the dimensions for your floor plan grid. Minimum: 5×5, Maximum: 100×100
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Number of Rows
+                  </label>
+                  <input
+                    type="number"
+                    min="5"
+                    max="100"
+                    value={tempGridSize.rows}
+                    onChange={(e) => setTempGridSize(prev => ({ ...prev, rows: parseInt(e.target.value) || 5 }))}
+                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Number of Columns
+                  </label>
+                  <input
+                    type="number"
+                    min="5"
+                    max="100"
+                    value={tempGridSize.cols}
+                    onChange={(e) => setTempGridSize(prev => ({ ...prev, cols: parseInt(e.target.value) || 5 }))}
+                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 mt-6">
+                <button
+                  onClick={() => {
+                    setShowGridSizeModal(false)
+                    setTempGridSize(gridSize)
+                  }}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveGridSize}
+                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  Apply Changes
                 </button>
               </div>
             </div>
