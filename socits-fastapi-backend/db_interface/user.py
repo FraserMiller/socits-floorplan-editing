@@ -42,7 +42,9 @@ async def get_user_password(user_id : int):
     for sesh in get_session():
         statement = select(User_Password).where(User_Password.user_id == user_id)
         result = sesh.exec(statement).first()
-        return result
+        if result:
+            return result
+        return None
 
 async def generate_password(password: str) -> User_Password:
     pass_salt = urandom(16)
@@ -69,6 +71,14 @@ async def create_user(new_user :user_models.Validate_User):
         sesh.commit()
         print(f"Created user {user_info.email}")
         return user_info
+
+async def get_role(role_name : str):
+    for sesh in get_session():
+        statement = select(User_Role).where(User_Role.roleName == role_name)
+        result = sesh.exec(statement).first()
+        if result:
+            return result
+    return None
 
 async def init_test_users():
     print("Starting DB init")

@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm 
 
 from argon2 import PasswordHasher
 from typing import Annotated
@@ -49,7 +49,7 @@ app.add_middleware(
         allow_headers=["*"]
         )
 
-Oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 password_hasher = PasswordHasher() # Argon2
 
 
@@ -91,23 +91,55 @@ async def create_access_token(username: str, role : str ,expire_delta: timedelta
     jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,JWT_ALG)
     return jwt_encoded
 
-async def create_password_reset_token(username: str, expire_delta: timedelta | None):
-    expire = datetime.now(timezone.utc) + timedelta(minutes=JWT_EXP)
-    if expire_delta != None:
-            expire = datetime.now(timezone.utc) + expire_delta
+async def get_current_user(token : Annotated[str, Depends(oauth2_scheme)]):
+    cred_except = HTTPException(
+            status_code = status.HTTP_401_UNAUTHORIZED,
+            detail = "Issue involving user credentials",
+            headers = {"WWW-Authenticate" : "bearer"}
+            )
+    try:
+        payload = dict(jwt.decode(token,key=JWT_KEY, algorithms=[JWT_ALG]))
+        email  = payload.get("sub")
+        if email is None:
+            raise cred_except
+    except InvalidTokenError:
+        raise cred_except
+    user = await user_db.get_user(username = email)
+    if user is None:
+        raise cred_except
+    return user
 
-    rpt = dict(models.token.ResetPassword(
-            sub = username,
-            exp = expire
-            ))
+async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_current_user)]):
+    # Double checks that this role exists
+    unverified_role = await user_db.get_role("Unverified")
+    if unverified_role is None:
+        raise HTTPException(
+                status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail = "\"Unverified\" role used for verification check does not exist!",
+                headers = {"WWW-Authenticate" : "bearer"}
+                )
+    else:
+        if user.user_role and user.user_role.roleName is "Unverified":
+            return None
+        return user
 
-    jwt_encoded = jwt.encode(rpt, JWT_KEY, JWT_ALG)
-    return jwt_encoded
+#async def create_password_reset_token(username: str, expire_delta: timedelta | None):
+#    expire = datetime.now(timezone.utc) + timedelta(minutes=JWT_EXP)
+#    if expire_delta != None:
+#            expire = datetime.now(timezone.utc) + expire_delta
+#
+#    rpt = dict(models.token.ResetPassword(
+#            sub = username,
+#            exp = expire
+#            ))
+#
+#    jwt_encoded = jwt.encode(rpt, JWT_KEY, JWT_ALG)
+#    return jwt_encoded
 
 
-@app.get("/")
-async def root():
-    return {"message": "Hello World"}
+@app.get("/current_user")
+async def get_user_dashboard(user : Annotated[user_db.User, Depends(get_current_user)]):
+    return {"current_user": user}
 
 @app.post("/token", response_model = models.token.Token)
 async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> models.token.Token:
@@ -131,9 +163,9 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> 
                 headers = {"WWW-Authenticate": "bearer"},
                 )
 
-# TODO add security to this so ppl cant just send jsons with random admins
-@app.post("/create_user")
-async def create_user(new_user : models.user.New_User) -> models.user.Public_User:
+@app.post("/sign_up")
+async def sign_up(new_user : models.user.New_User) -> models.user.Public_User:
+
     try:
         valid_user = models.user.Validate_User.model_validate(new_user)
     except ValidationError as ve:
@@ -149,38 +181,45 @@ async def create_user(new_user : models.user.New_User) -> models.user.Public_Use
                 headers = {"WWW-Authenticate" : "bearer"}
                 )
     else:
-       user = await user_db.create_user(valid_user) 
-       if user and user.id and user.user_role:
-           return models.user.Public_User(id = user.id, email= user.email, role=user.user_role.roleName) 
-       else:
+        if valid_user.role != "Unverified":
+            raise HTTPException(
+                    status_code = status.HTTP_400_BAD_REQUEST,
+                    detail = "Invalid user role. Must be unverified.",
+                    headers = {"WWW-Authenticate" : "bearer"}
+                    )
+
+        user = await user_db.create_user(valid_user)
+        if user and user.id and user.user_role:
+            return models.user.Public_User(id = user.id, email= user.email, role=user.user_role.roleName) 
+        else:
            raise HTTPException(
                     status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail = "Unable to create user due to server error",
                     headers = {"WWW-Authenticate" : "bearer"}
                    )
 
-@app.get("/forgot_password")
-async def forgot_passowrd(request : models.password_reset.PasswordResetRequest):
-    user = await user_db.get_user(username= request.email)
-    if user:
-        print(f"Password Reset Request: User {request.email} not found, nothing to do...")
-        return None
-
-    token = await create_password_reset_token(username=request.email, expire_delta= None )
-    url = f"http://localhost:8000/reset_password/{token}"
-
-    email = {"reset link" : url}
-
-    message = MessageSchema(
-            subject= "Socits Password Reset",
-            recipients = ["fraser.miller@glasgow.ac.uk"],
-            template_body= email,
-            subtype = MessageType.html
-            )
-
-
-@app.post("/reset_password")
-async def reset_password(token)
+#@app.get("/forgot_password")
+#async def forgot_passowrd(request : models.password_reset.PasswordResetRequest):
+#    user = await user_db.get_user(username= request.email)
+#    if user:
+#        print(f"Password Reset Request: User {request.email} not found, nothing to do...")
+#        return None
+#
+#    token = await create_password_reset_token(username=request.email, expire_delta= None )
+#    url = f"http://localhost:8000/reset_password/{token}"
+#
+#    email = {"reset link" : url}
+#
+#    message = MessageSchema(
+#            subject= "Socits Password Reset",
+#            recipients = ["fraser.miller@glasgow.ac.uk"],
+#            template_body= email,
+#            subtype = MessageType.html
+#            )
+#
+#
+#@app.post("/reset_password")
+#async def reset_password(token)
 
 
     
