@@ -1,46 +1,564 @@
 'use client'
+import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 
 export default function LayoutsDashboard() {
-  // Mock data for layouts
-  const layouts = [
-    { id: 1, name: "Office Floor Plan" },
-    { id: 2, name: "Kitchen Layout" },
-    { id: 3, name: "Living Room Plan" },
-    { id: 4, name: "Bedroom Suite" }
-  ]
+  const [layouts, setLayouts] = useState([])
+  
+  const [isCreating, setIsCreating] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editingLayoutId, setEditingLayoutId] = useState(null)
+  const [gridSize, setGridSize] = useState({ rows: 20, cols: 20 })
+  const [grid, setGrid] = useState([])
+  const [rooms, setRooms] = useState([])
+  const [currentRoom, setCurrentRoom] = useState(null)
+  const [isDrawing, setIsDrawing] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [selectedRoom, setSelectedRoom] = useState(null)
+  const [showRoomNameModal, setShowRoomNameModal] = useState(false)
+  const [showRoomEditModal, setShowRoomEditModal] = useState(false)
+  const [roomName, setRoomName] = useState('')
+  const [editingRoomId, setEditingRoomId] = useState(null)
+  const [layoutName, setLayoutName] = useState('')
+
+  // Initialize grid
+  useEffect(() => {
+    const newGrid = Array(gridSize.rows).fill(null).map(() => 
+      Array(gridSize.cols).fill(null)
+    )
+    setGrid(newGrid)
+  }, [gridSize])
+
+  const handleNewLayout = () => {
+    setIsCreating(true)
+    setIsEditing(false)
+    setEditingLayoutId(null)
+    setRooms([])
+    setCurrentRoom(null)
+    setSelectedRoom(null)
+    setLayoutName('')
+    setIsDrawing(false)
+    setIsDeleting(false)
+    setShowRoomNameModal(false)
+    setShowRoomEditModal(false)
+    setRoomName('')
+    setEditingRoomId(null)
+    const newGrid = Array(gridSize.rows).fill(null).map(() => 
+      Array(gridSize.cols).fill(null)
+    )
+    setGrid(newGrid)
+  }
+
+  const handleEditLayout = (layout) => {
+    setIsCreating(true)
+    setIsEditing(true)
+    setEditingLayoutId(layout.id)
+    setLayoutName(layout.name)
+    setRooms(layout.rooms || [])
+    setGrid(layout.grid || Array(gridSize.rows).fill(null).map(() => Array(gridSize.cols).fill(null)))
+    setCurrentRoom(null)
+    setSelectedRoom(null)
+    setIsDrawing(false)
+    setIsDeleting(false)
+    setShowRoomNameModal(false)
+    setShowRoomEditModal(false)
+    setRoomName('')
+    setEditingRoomId(null)
+  }
+
+  const handleDeleteLayout = (layoutId) => {
+    setLayouts(prev => prev.filter(layout => layout.id !== layoutId))
+  }
+
+  const handleCellMouseDown = (row, col, event) => {
+    if (!isCreating) return
+
+    // Right click - start deleting
+    if (event.button === 2) {
+      setIsDeleting(true)
+      const cellValue = grid[row][col]
+      if (cellValue) {
+        const newGrid = [...grid]
+        newGrid[row][col] = null
+        setGrid(newGrid)
+        
+        // Update the room's cells array
+        const room = rooms.find(r => r.id === cellValue)
+        if (room) {
+          const updatedRoom = {
+            ...room,
+            cells: room.cells.filter(cell => !(cell.row === row && cell.col === col))
+          }
+          
+          // If room has no cells left, remove it entirely
+          if (updatedRoom.cells.length === 0) {
+            setRooms(prev => prev.filter(r => r.id !== cellValue))
+          } else {
+            setRooms(prev => prev.map(r => r.id === cellValue ? updatedRoom : r))
+          }
+        }
+      }
+      return
+    }
+
+    // Left click - start drawing or expand existing room
+    if (event.button === 0) {
+      const cellValue = grid[row][col]
+      
+      if (cellValue) {
+        // Clicking on an existing room - expand it
+        const existingRoom = rooms.find(r => r.id === cellValue)
+        if (existingRoom) {
+          setCurrentRoom(existingRoom)
+          setIsDrawing(true)
+        }
+      } else {
+        // Clicking on empty space - create new room
+        const newRoomId = rooms.length + 1
+        const newRoom = {
+          id: newRoomId,
+          name: '',
+          cells: [{ row, col }],
+          color: getRandomColor()
+        }
+        
+        const newGrid = [...grid]
+        newGrid[row][col] = newRoomId
+        setGrid(newGrid)
+        
+        setCurrentRoom(newRoom)
+        setIsDrawing(true)
+      }
+    }
+  }
+
+  const handleCellClick = (row, col) => {
+    // Only handle clicks if we're not currently drawing
+    if (!isCreating || isDrawing) return
+  }
+
+  const handleCellMouseEnter = (row, col, event) => {
+    if (isDrawing && currentRoom) {
+      const newGrid = [...grid]
+      if (!newGrid[row][col]) {
+        newGrid[row][col] = currentRoom.id
+        setGrid(newGrid)
+        
+        const updatedRoom = {
+          ...currentRoom,
+          cells: [...currentRoom.cells, { row, col }]
+        }
+        setCurrentRoom(updatedRoom)
+      }
+    }
+    
+    if (isDeleting) {
+      const cellValue = grid[row][col]
+      if (cellValue) {
+        const newGrid = [...grid]
+        newGrid[row][col] = null
+        setGrid(newGrid)
+        
+        // Update the room's cells array
+        const room = rooms.find(r => r.id === cellValue)
+        if (room) {
+          const updatedRoom = {
+            ...room,
+            cells: room.cells.filter(cell => !(cell.row === row && cell.col === col))
+          }
+          
+          // If room has no cells left, remove it entirely
+          if (updatedRoom.cells.length === 0) {
+            setRooms(prev => prev.filter(r => r.id !== cellValue))
+          } else {
+            setRooms(prev => prev.map(r => r.id === cellValue ? updatedRoom : r))
+          }
+        }
+      }
+    }
+  }
+
+  const handleMouseUp = () => {
+    if (isDrawing && currentRoom) {
+      setIsDrawing(false)
+      
+      // Check if this is a new room or expanding an existing one
+      const existingRoomIndex = rooms.findIndex(r => r.id === currentRoom.id)
+      
+      if (existingRoomIndex === -1) {
+        // This is a new room
+        setRooms(prev => [...prev, currentRoom])
+        setShowRoomNameModal(true)
+      } else {
+        // This is an existing room being expanded - update it
+        setRooms(prev => prev.map(r => r.id === currentRoom.id ? currentRoom : r))
+      }
+      
+      setCurrentRoom(null)
+    }
+    
+    if (isDeleting) {
+      setIsDeleting(false)
+    }
+  }
+
+  const getRandomColor = () => {
+    const colors = [
+      '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
+      '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F',
+      '#FF8A80', '#80CBC4', '#81D4FA', '#A5D6A7',
+      '#FFF59D', '#CE93D8', '#80CEE1', '#FFCC80'
+    ]
+    return colors[Math.floor(Math.random() * colors.length)]
+  }
+
+  const handleSaveRoomName = () => {
+    const updatedRooms = rooms.map(room => 
+      room.id === rooms[rooms.length - 1].id 
+        ? { ...room, name: roomName.trim() || `Room ${room.id}` }
+        : room
+    )
+    setRooms(updatedRooms)
+    setRoomName('')
+    setShowRoomNameModal(false)
+  }
+
+  const handleSaveLayout = () => {
+    if (layoutName.trim() && rooms.length > 0) {
+      if (isEditing) {
+        // Update existing layout
+        setLayouts(prev => prev.map(layout => 
+          layout.id === editingLayoutId 
+            ? { ...layout, name: layoutName, rooms: rooms, grid: grid, gridSize: gridSize }
+            : layout
+        ))
+      } else {
+        // Create new layout
+        const newLayout = {
+          id: Date.now(), // Use timestamp as unique ID
+          name: layoutName,
+          rooms: rooms,
+          grid: grid,
+          gridSize: gridSize,
+          createdAt: new Date().toISOString()
+        }
+        setLayouts(prev => [...prev, newLayout])
+      }
+      setIsCreating(false)
+      setIsEditing(false)
+      setEditingLayoutId(null)
+      setLayoutName('')
+    }
+  }
+
+  const handleRoomClick = (roomId) => {
+    setSelectedRoom(roomId)
+  }
+
+  const handleEditRoomName = (roomId) => {
+    const room = rooms.find(r => r.id === roomId)
+    if (room) {
+      setEditingRoomId(roomId)
+      setRoomName(room.name === `Room ${room.id}` ? '' : room.name)
+      setShowRoomEditModal(true)
+    }
+  }
+
+  const handleSaveRoomEdit = () => {
+    const updatedRooms = rooms.map(room => 
+      room.id === editingRoomId 
+        ? { ...room, name: roomName.trim() || `Room ${room.id}` }
+        : room
+    )
+    setRooms(updatedRooms)
+    setRoomName('')
+    setEditingRoomId(null)
+    setShowRoomEditModal(false)
+  }
+
+  const handleDeleteRoom = (roomId) => {
+    const newGrid = grid.map(row => 
+      row.map(cell => cell === roomId ? null : cell)
+    )
+    setGrid(newGrid)
+    setRooms(prev => prev.filter(room => room.id !== roomId))
+    setSelectedRoom(null)
+  }
+
+  const getCellColor = (cellValue) => {
+    if (!cellValue) return 'bg-gray-100'
+    const room = rooms.find(r => r.id === cellValue)
+    return room ? `bg-[${room.color}]` : 'bg-gray-100'
+  }
+
+  const getCellStyle = (cellValue) => {
+    if (!cellValue) return { backgroundColor: '#f3f4f6' }
+    const room = rooms.find(r => r.id === cellValue)
+    return room ? { backgroundColor: room.color } : { backgroundColor: '#f3f4f6' }
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Layouts</h1>
-          <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-            + New Layout
-          </button>
-        </div>
-        
-        <div className="bg-white rounded-lg shadow">
-          <div className="p-6">
-            <h2 className="text-lg font-medium mb-4">Saved Layouts</h2>
+      <div className="max-w-6xl mx-auto">
+        {!isCreating ? (
+          // Layouts List View
+          <>
+            <div className="flex justify-between items-center mb-8">
+              <h1 className="text-3xl font-bold text-gray-900">Layouts</h1>
+              <button 
+                onClick={handleNewLayout}
+                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+              >
+                + New Layout
+              </button>
+            </div>
             
-            <div className="space-y-4">
-              {layouts.map((layout) => (
-                <div key={layout.id} className="flex items-center justify-between p-4 border rounded">
-                  <span className="text-gray-900">{layout.name}</span>
-                  <div className="flex space-x-2">
-                    <button className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+            <div className="bg-white rounded-lg shadow">
+              <div className="p-6">
+                <h2 className="text-lg font-medium mb-4">Saved Layouts</h2>
+                
+                <div className="space-y-4">
+                  {layouts.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-gray-500 text-lg">No layouts created yet</p>
+                      <p className="text-gray-400 text-sm mt-2">Click "New Layout" to create your first floor plan</p>
+                    </div>
+                  ) : (
+                    layouts.map((layout) => (
+                    <div key={layout.id} className="flex items-center justify-between p-4 border rounded">
+                      <span className="text-gray-900">{layout.name}</span>
+                                        <div className="flex space-x-2">
+                    <button 
+                      onClick={() => handleEditLayout(layout)}
+                      className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                    >
                       Edit
                     </button>
-                    <button className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700">
+                    <button 
+                      onClick={() => handleDeleteLayout(layout.id)}
+                      className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700"
+                    >
                       Delete
                     </button>
                   </div>
+                    </div>
+                  ))
+                )}
                 </div>
-              ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          // Floor Plan Creation View
+          <>
+            <div className="flex justify-between items-center mb-8">
+              <h1 className="text-3xl font-bold text-gray-900">
+                {isEditing ? 'Edit Floor Plan' : 'Create New Floor Plan'}
+              </h1>
+                               <div className="flex space-x-4">
+                   <input
+                     type="text"
+                     placeholder="Enter layout name"
+                     value={layoutName}
+                     onChange={(e) => setLayoutName(e.target.value)}
+                     className="px-4 py-2 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500"
+                   />
+                                 <button 
+                   onClick={handleSaveLayout}
+                   disabled={!layoutName.trim() || rooms.length === 0}
+                   className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:bg-gray-400"
+                 >
+                   {isEditing ? 'Update Layout' : 'Save Layout'}
+                 </button>
+                <button 
+                  onClick={() => {
+                    setIsCreating(false)
+                    setIsEditing(false)
+                    setEditingLayoutId(null)
+                    setLayoutName('')
+                  }}
+                  className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-8">
+              {/* Grid Canvas */}
+              <div className="flex-1">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h2 className="text-lg font-medium mb-4">Floor Plan Grid</h2>
+                                     <div className="mb-4">
+                     <p className="text-sm text-gray-700 mb-2 font-medium">
+                       Click and drag to create rooms. Each room will be assigned a random color.
+                     </p>
+                     <div className="flex items-center space-x-2 text-xs text-gray-700 font-medium">
+                       <span>• Left click and drag to create/expand rooms</span>
+                       <span>• Right click and drag to delete cells</span>
+                       <span>• Release to finish</span>
+                     </div>
+                   </div>
+                  
+                                     <div 
+                     className="grid gap-0 border border-gray-300 select-none"
+                     style={{
+                       gridTemplateColumns: `repeat(${gridSize.cols}, 20px)`,
+                       gridTemplateRows: `repeat(${gridSize.rows}, 20px)`
+                     }}
+                     onMouseUp={handleMouseUp}
+                   >
+                    {grid.map((row, rowIndex) => 
+                      row.map((cell, colIndex) => (
+                                                 <div
+                           key={`${rowIndex}-${colIndex}`}
+                           className={`w-5 h-5 border border-gray-300 cursor-crosshair transition-all duration-150 hover:scale-110 ${
+                             selectedRoom === cell ? 'ring-2 ring-blue-500 ring-offset-1' : ''
+                           }`}
+                           style={getCellStyle(cell)}
+                           onMouseDown={(e) => handleCellMouseDown(rowIndex, colIndex, e)}
+                           onMouseEnter={(e) => handleCellMouseEnter(rowIndex, colIndex, e)}
+                           onContextMenu={(e) => e.preventDefault()}
+                         />
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Rooms Panel */}
+              <div className="w-80">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h2 className="text-lg font-medium mb-4">Rooms</h2>
+                  
+                                     {rooms.length === 0 ? (
+                     <p className="text-gray-700 text-sm font-medium">No rooms created yet. Start drawing on the grid!</p>
+                   ) : (
+                    <div className="space-y-3">
+                      {rooms.map((room) => (
+                        <div 
+                          key={room.id}
+                          className={`p-3 rounded border cursor-pointer transition-colors ${
+                            selectedRoom === room.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                          }`}
+                          onClick={() => handleRoomClick(room.id)}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-2">
+                                                           <div 
+                               className="w-4 h-4 rounded border border-gray-300 shadow-sm"
+                               style={{ backgroundColor: room.color }}
+                             />
+                              <span className="font-medium">
+                                {room.name}
+                              </span>
+                            </div>
+                            <div className="flex space-x-1">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleEditRoomName(room.id)
+                                }}
+                                className="text-blue-600 hover:text-blue-800 text-sm px-1"
+                                title="Edit room name"
+                              >
+                                ✎
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleDeleteRoom(room.id)
+                                }}
+                                className="text-red-600 hover:text-red-800 text-sm px-1"
+                                title="Delete room"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </div>
+                                                     <p className="text-xs text-gray-700 mt-1 font-medium">
+                             {room.cells.length} cells
+                           </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Room Name Modal */}
+        {showRoomNameModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-96">
+              <h3 className="text-lg font-medium mb-4">Name Your Room</h3>
+              <p className="text-sm text-gray-600 mb-4">Leave blank to use automatic naming (Room 1, Room 2, etc.)</p>
+              <input
+                type="text"
+                placeholder="Enter room name (e.g., Kitchen, Living Room)"
+                value={roomName}
+                onChange={(e) => setRoomName(e.target.value)}
+                className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500 text-lg"
+                autoFocus
+              />
+              <div className="flex justify-end space-x-2">
+                <button
+                  onClick={() => {
+                    setShowRoomNameModal(false)
+                    setRoomName('')
+                  }}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveRoomName}
+                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  Save
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {/* Room Edit Modal */}
+        {showRoomEditModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-96">
+              <h3 className="text-lg font-medium mb-4">Edit Room Name</h3>
+              <p className="text-sm text-gray-600 mb-4">Leave blank to use automatic naming (Room 1, Room 2, etc.)</p>
+              <input
+                type="text"
+                placeholder="Enter room name (e.g., Kitchen, Living Room)"
+                value={roomName}
+                onChange={(e) => setRoomName(e.target.value)}
+                className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500 text-lg"
+                autoFocus
+              />
+              <div className="flex justify-end space-x-2">
+                <button
+                  onClick={() => {
+                    setShowRoomEditModal(false)
+                    setRoomName('')
+                    setEditingRoomId(null)
+                  }}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveRoomEdit}
+                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
