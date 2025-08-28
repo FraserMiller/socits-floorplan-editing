@@ -20,4 +20,4 @@ COPY . .
 EXPOSE 8000
 
 # Command for development with hot reload
-CMD ["fastapi", "dev", "main.py", "--host", "0.0.0.0", "--port", "8000"] 
+CMD ["fastapi", "dev", "main.py", "--host", "0.0.0.0", "--port", "8000"]

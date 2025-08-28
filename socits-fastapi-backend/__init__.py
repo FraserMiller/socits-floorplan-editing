@@ -1,4 +1,3 @@
-__all__ = ["db_interface","testing"]
+__all__ = ["db_interface"]
 
-from . import testing
 from . import db_interface

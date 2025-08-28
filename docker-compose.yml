@@ -2,21 +2,47 @@ version: "3.8"
 
 services:
 
-  db:
+#  db:
+#    image: postgres
+#    restart: always
+#    environment:
+#       POSTGRES_PASSWORD: "example"
+#       POSTGRES_USER: "postgres"
+#       POSTGRES_DB: "socits_db"
+#       PGUSER: "postgres"
+#    ports: 
+#      - "5432:5432"
+#    expose:
+#      - "5432"
+#    networks:
+#      - socits-network
+#    volumes:
+#      - dev_vol:/var/lib/postgresql/data
+#    # Health check required to allow db to ready up before backend attempts connection
+#    healthcheck:
+#      test: ["CMD-SHELL", "pg_isready","-q","-p", "5432", "-d","${POSTGRES_DB}","-U","${POSTGRES_USER}"]
+#      interval: 1s
+#      timeout: 5s
+#      retries: 10
+
+  test_db:
     image: postgres
     restart: always
     environment:
-       POSTGRES_PASSWORD: "example"
+       POSTGRES_PASSWORD: "test"
        POSTGRES_USER: "postgres"
-       POSTGRES_DB: "socits_db"
+       POSTGRES_DB: "socits_test_db"
        PGUSER: "postgres"
     ports: 
-      - "5432:5432"
+      - "5431:5431"
+    expose: 
+      - "5431"
     networks:
       - socits-network
+    command: -p 5431
     # Health check required to allow db to ready up before backend attempts connection
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready","-q","-d","${POSTGRES_DB}","-U","${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -q -p 5431 -d socits_test_db -U postgres"]
       interval: 1s
       timeout: 5s
       retries: 10
@@ -25,8 +51,6 @@ services:
   adminer:
     image: adminer
     restart: always
-    depends_on:
-      - db
     networks:
       - socits-network
     ports:
@@ -44,7 +68,9 @@ services:
     environment:
       - PYTHONPATH=/app
     depends_on:
-      db:
+#      db:
+#        condition: service_healthy
+      test_db:
         condition: service_healthy
     networks:
       - socits-network
@@ -69,5 +95,3 @@ networks:
   socits-network:
     driver: bridge
 
-#volumes:
-#  socits-dev-db:
