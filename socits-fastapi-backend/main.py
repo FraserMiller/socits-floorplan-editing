@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Response 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm 
 
@@ -11,12 +11,12 @@ from datetime import timedelta, datetime, timezone
 import uvicorn
 from sqlmodel import create_engine, SQLModel
 from pydantic import ValidationError
-from fastapi_mail import FastMail, MessageSchema, MessageType
+# from fastapi_mail import FastMail, MessageSchema, MessageType
 
 from db_interface import user as user_db
 from db_interface.db_url import DB_URL 
 import models
-import mail
+# import mail
 
 # Initiates FASTAPI instance
 @asynccontextmanager
@@ -141,8 +141,8 @@ async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_c
 async def get_user_dashboard(user : Annotated[user_db.User, Depends(get_current_user)]):
     return {"current_user": user}
 
-@app.post("/token", response_model = models.token.Token)
-async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> models.token.Token:
+@app.post("/token")
+async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()], resp: Response):
     user = await verify_user(form_data.username, form_data.password)
     if not user :
         raise HTTPException(
@@ -154,8 +154,13 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> 
     if user.user_role:
         access_token = await create_access_token(username=user.email, role=user.user_role.roleName, expire_delta=None)
         token = models.token.Token(access_token = access_token, token_type="bearer")
-        print(f"Token: {token}")
-        return token
+        resp.set_cookie(key = "socits_token", 
+                        value = f"{token}", 
+                        httponly= True, 
+                        expires = (60*JWT_EXP), 
+                        secure = False, # [TODO] set to True when HTTPS connection set up 
+                        domain = "localhost")
+        resp.status_code = status.HTTP_200_OK
     else:
         raise HTTPException(
                 status_code= status.HTTP_500_INTERNAL_SERVER_ERROR,

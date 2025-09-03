@@ -1,12 +1,7 @@
 'use client'
-import userLoginRequest from '/src/app/_data-access/api-routes'
+import {userLoginRequest} from '/src/app/_data-access/api-routes'
 import LoginForm from './LoginForm'
 function Login(){
-
-    // check for access token
-    if(localStorage.getItem('socits_access_guss_2025')){
-
-    }
 
     async function onSubmit(event){
         event.preventDefault()
@@ -14,6 +9,7 @@ function Login(){
         const response = await userLoginRequest(formData)
         if(response.status === 200){
             console.log("Login Success")
+            //redirect to Dashboard
         }else if(response.status === 401){
             console.log("Login Failed: Invalid Credentials")
         }else{
