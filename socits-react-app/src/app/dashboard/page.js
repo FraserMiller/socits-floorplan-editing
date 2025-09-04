@@ -5,7 +5,7 @@ import {checkForCurrentUser} from '/src/app/_data-access/api-routes'
 import {useState} from "react";
 
 export default function Dashboard() {
-  const [curUser, setCurUser] = useState(checkForCurrentUser())
+  const [curUser, setCurUser] = useState(undefined)
 
   const identity = () => {
     let ident = ""

@@ -1,4 +1,4 @@
-import Cookies from 'js-cookie';
+//import Cookies from 'js-cookie';
 
 const API_ADDR = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
 
@@ -24,13 +24,13 @@ async function fetchCurrentUser(token) {
 }
 
 export async function checkForCurrentUser(){
-    const token = Cookies.get('socits_token')
-    if(token){
-        const res = await fetchCurrentUser(token)
-        if (res.status === 200){
-            return new Object (res.body)
-        } else {
-            return null
-        }
-    }
+    // const token = Cookies.get('socits_token')
+    // if(token){
+    //     const res = await fetchCurrentUser(token)
+    //     if (res.status === 200){
+    //         return new Object (res.body)
+    //     } else {
+    //         return null
+    //     }
+    // }
 }
