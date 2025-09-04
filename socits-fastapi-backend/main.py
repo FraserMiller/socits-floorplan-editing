@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status, Response 
+from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm 
 
@@ -6,6 +6,7 @@ from argon2 import PasswordHasher
 from typing import Annotated
 from contextlib import asynccontextmanager
 import jwt
+import json 
 from jwt.exceptions import InvalidTokenError
 from datetime import timedelta, datetime, timezone
 import uvicorn
@@ -16,6 +17,7 @@ from pydantic import ValidationError
 from db_interface import user as user_db
 from db_interface.db_url import DB_URL 
 import models
+import re
 # import mail
 
 # Initiates FASTAPI instance
@@ -91,23 +93,54 @@ async def create_access_token(username: str, role : str ,expire_delta: timedelta
     jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,JWT_ALG)
     return jwt_encoded
 
-async def get_current_user(token : Annotated[str, Depends(oauth2_scheme)]):
+async def get_access_token(req: Request) -> str | None:
+    token = req.cookies.get("socits_token")
+
+    if token is None:
+        return None
+
+    jwt_pattern = r"access_token='([\S]+\.[\S]+\.[\S]+)'"
+    match = re.match(jwt_pattern, token)
+    if match is not None:
+        print(match.group(1))
+        return match.group(1) 
+    print("no match found")
+    return None
+
+async def get_current_user(req : Request):
     cred_except = HTTPException(
             status_code = status.HTTP_401_UNAUTHORIZED,
             detail = "Issue involving user credentials",
             headers = {"WWW-Authenticate" : "bearer"}
             )
+    cred_missing = HTTPException(
+            status_code = status.HTTP_401_UNAUTHORIZED,
+            detail = "Missing credentials",
+            headers = {"WWW-Authenticate" : "bearer"}
+            )
+    server_error = HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Something went wrong when trying fetch user info",
+            headers = {"WWW-Autheticate" : "bearer"}
+            )
+
     try:
-        payload = dict(jwt.decode(token,key=JWT_KEY, algorithms=[JWT_ALG]))
-        email  = payload.get("sub")
-        if email is None:
-            raise cred_except
+        jwt_res = await get_access_token(req)
+        if jwt_res is None:
+            raise cred_missing
+        payload = jwt.decode(jwt_res,JWT_KEY, JWT_ALG)
+
+        if payload.get("sub") is not None:
+            user = await user_db.get_user(username = payload.get("sub"))
+
+            if user is None:
+                raise cred_except
+            return user
+
     except InvalidTokenError:
         raise cred_except
-    user = await user_db.get_user(username = email)
-    if user is None:
-        raise cred_except
-    return user
+
+    raise server_error 
 
 async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_current_user)]):
     # Double checks that this role exists
@@ -139,6 +172,7 @@ async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_c
 
 @app.get("/current_user")
 async def get_user_dashboard(user : Annotated[user_db.User, Depends(get_current_user)]):
+    print(f"found user: {user}" )
     return {"current_user": user}
 
 @app.post("/token")
