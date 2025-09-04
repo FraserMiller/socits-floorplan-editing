@@ -85,23 +85,51 @@ async def init_test_users():
 
     SQLModel.__table_args__ = {"extend_existing": True}
 
-    admin_role = User_Role(roleName="Admin")
-    verified_role = User_Role(roleName="Verified")
-    unverified_role = User_Role(roleName="Unverified")
+    # Check if roles already exist, create only if they don't
+    admin_role = await get_role("Admin")
+    if not admin_role:
+        admin_role = User_Role(roleName="Admin")
+        for sesh in get_session():
+            sesh.add(admin_role)
+            sesh.commit()
+            print("Created Admin role")
 
-    user1 = user_models.Validate_User(email = "joe@email.com", password= "joepass123", role= "Admin")
-    user2 = user_models.Validate_User(email = "smith@email.com", password= "smithpass123", role= "Verified")
-    user3 = user_models.Validate_User(email = "jane@emai.com", password= "janepass123", role= "Unverified")
+    verified_role = await get_role("Verified")
+    if not verified_role:
+        verified_role = User_Role(roleName="Verified")
+        for sesh in get_session():
+            sesh.add(verified_role)
+            sesh.commit()
+            print("Created Verified role")
 
-    for sesh in get_session():
-        sesh.add(admin_role)
-        sesh.add(verified_role)
-        sesh.add(unverified_role)
-        sesh.commit()
+    unverified_role = await get_role("Unverified")
+    if not unverified_role:
+        unverified_role = User_Role(roleName="Unverified")
+        for sesh in get_session():
+            sesh.add(unverified_role)
+            sesh.commit()
+            print("Created Unverified role")
 
-    await create_user(user1)
-    await create_user(user2)
-    await create_user(user3)
+    # Check if users already exist, create only if they don't
+    user1 = await get_user("joe@email.com")
+    if not user1:
+        user1_model = user_models.Validate_User(email = "joe@email.com", password= "joepass123", role= "Admin")
+        await create_user(user1_model)
+        print("Created admin user: joe@email.com")
+
+    user2 = await get_user("smith@email.com")
+    if not user2:
+        user2_model = user_models.Validate_User(email = "smith@email.com", password= "smithpass123", role= "Verified")
+        await create_user(user2_model)
+        print("Created verified user: smith@email.com")
+
+    user3 = await get_user("jane@emai.com")
+    if not user3:
+        user3_model = user_models.Validate_User(email = "jane@emai.com", password= "janepass123", role= "Unverified")
+        await create_user(user3_model)
+        print("Created unverified user: jane@emai.com")
+
+    print("DB init completed successfully")
     
 
     
