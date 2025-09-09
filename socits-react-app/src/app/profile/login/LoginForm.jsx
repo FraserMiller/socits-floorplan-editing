@@ -46,11 +46,10 @@ function LoginForm(props) {
                     </div>
                 </form>
 
-                {/*<p className="mt-10 text-center text-sm/6 text-gray-400">*/}
-                {/*    Not a member?*/}
-                {/*    <a href="#" className="font-semibold text-indigo-400 hover:text-indigo-300">Start a 14 day free*/}
-                {/*        trial</a>*/}
-                {/*</p>*/}
+                <p className="mt-10 text-center text-sm/6 text-gray-400">
+                    No account?
+                    <a href="/profile/sign-up" className="font-semibold text-indigo-400 hover:text-indigo-300">Sign up</a>
+                </p>
             </div>
         </div>
     )
