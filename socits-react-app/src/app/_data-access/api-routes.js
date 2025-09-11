@@ -21,3 +21,15 @@ export async function fetchCurrentUser() {
 
 }
 
+export async function userSignUpRequest(formData){
+    return fetch(`${API_ADDR}/sign_up`,{
+        credentials : "include",
+        body: new URLSearchParams(formData),
+        method: 'POST',
+        headers :{
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": "Bearer " // no token at this point
+        }
+    })
+}
+

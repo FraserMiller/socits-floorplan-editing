@@ -1,6 +1,7 @@
 'use client'
 import {userLoginRequest} from '/src/app/_data-access/api-routes'
 import LoginForm from './LoginForm'
+import {redirect, RedirectType} from "next/navigation";
 function Login(){
 
     async function onSubmit(event){
@@ -9,7 +10,7 @@ function Login(){
         const response = await userLoginRequest(formData)
         if(response.status === 200){
             console.log("Login Success")
-            //redirect to Dashboard
+            redirect("/dashboard", RedirectType.replace)
         }else if(response.status === 401){
             console.log("Login Failed: Invalid Credentials")
         }else{
