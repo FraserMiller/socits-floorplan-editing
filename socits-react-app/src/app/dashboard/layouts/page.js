@@ -5,6 +5,15 @@ import Link from 'next/link'
 export default function LayoutsDashboard() {
   const [layouts, setLayouts] = useState([])
   
+  // Check authentication on component mount
+  useEffect(() => {
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      window.location.href = '/profile/login'
+      return
+    }
+  }, [])
+  
   const [isCreating, setIsCreating] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editingLayoutId, setEditingLayoutId] = useState(null)
@@ -391,8 +400,49 @@ export default function LayoutsDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      {/* Header with navigation and user info */}
+      <div className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-4">
+              <Link href="/dashboard" className="text-blue-600 hover:text-blue-700 font-medium">
+                ← Back to Dashboard
+              </Link>
+              <div className="h-6 w-px bg-gray-300"></div>
+              <h1 className="text-2xl font-bold text-gray-900">FloorPlanner</h1>
+              <div className="h-6 w-px bg-gray-300"></div>
+              <span className="text-gray-500">Layouts</span>
+            </div>
+            
+            {/* User Info and Logout */}
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                  <span className="text-white text-sm font-medium">U</span>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-medium text-gray-900">User</p>
+                  <p className="text-xs text-gray-500">Authenticated</p>
+                </div>
+                
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('access_token')
+                    window.location.href = '/profile/login'
+                  }}
+                  className="bg-gray-100 text-gray-700 px-3 py-2 rounded-lg text-sm hover:bg-gray-200 transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto p-8">
         {!isCreating ? (
           // Layouts List View
           <>

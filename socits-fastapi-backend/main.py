@@ -186,16 +186,11 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()], res
                 headers = {"WWW-Authenticate": "bearer"},
                 )
 
-@app.post("/logout")
-async def logout(resp : Response, req : Request):
-    access_token = await get_access_token(req)
-    if access_token is None:
-        return HTTPException(
-                status_code = status.HTTP_400_BAD_REQUEST,
-                detail = "No access token found, thus cannot logout",
-                headers = {"WWW-Authenticate" : "bearer"}
-                )
+@app.get("/logout")
+async def logout(resp : Response):
     resp.delete_cookie(key="access_token")
+    resp.status_code = status.HTTP_200_OK 
+    return resp
 
 @app.post("/sign_up")
 async def sign_up(email : Annotated[str , Form()], password : Annotated[str, Form()], confpassword : Annotated [str, Form()]) -> models.user.Public_User:

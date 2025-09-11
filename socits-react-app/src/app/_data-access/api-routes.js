@@ -1,3 +1,4 @@
+import {NextResponse as response} from "next/server";
 
 const API_ADDR = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
 
@@ -13,11 +14,17 @@ export async function userLoginRequest(formData){
     })
 }
 
+export async function userLogoutRequest(){
+    return fetch(`${API_ADDR}/logout`, {
+        method : 'GET',
+        credentials : 'include',
+    })
+}
 export async function fetchCurrentUser() {
-     return await fetch(`${API_ADDR}/current_user`, {
+     return fetch(`${API_ADDR}/current_user`, {
          method : 'GET',
          credentials : 'include',
-    }).then(response => response.json()).then(data => data)
+    })
 
 }
 
