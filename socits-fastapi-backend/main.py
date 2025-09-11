@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
+from fastapi import FastAPI, Depends, HTTPException, status, Response, Request, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm 
 
@@ -198,9 +198,20 @@ async def logout(resp : Response, req : Request):
     resp.delete_cookie(key="access_token")
 
 @app.post("/sign_up")
-async def sign_up(new_user : models.user.New_User) -> models.user.Public_User:
-
+async def sign_up(email : Annotated[str , Form()], password : Annotated[str, Form()], confpassword : Annotated [str, Form()]) -> models.user.Public_User:
+    if not (password == confpassword):
+        error = models.error.Error_Obj(
+                error_type = "Mismatched Password",
+                error_msg = "Passwords should be identical",
+                error_loc = "password"
+                )
+        raise HTTPException(
+                status_code = status.HTTP_400_BAD_REQUEST,
+                detail = error.__dict__, 
+                headers = {"WWW-Authenticate" : "bearer"}
+                )
     try:
+        new_user = models.user.New_User(email = email, password = password, role = "Unverified")
         valid_user = models.user.Validate_User.model_validate(new_user)
     except ValidationError as ve:
         print(ve.errors())
@@ -211,14 +222,14 @@ async def sign_up(new_user : models.user.New_User) -> models.user.Public_User:
                 )
         raise HTTPException(
                 status_code = status.HTTP_400_BAD_REQUEST,
-                detail = error_deets.model_dump(), 
+                detail = error_deets.__dict__, 
                 headers = {"WWW-Authenticate" : "bearer"}
                 )
     else:
         if valid_user.role != "Unverified":
             raise HTTPException(
                     status_code = status.HTTP_400_BAD_REQUEST,
-                    detail = "Invalid user role. Must be unverified.",
+                    detail = "Invalid user role. New users MUST be unverified!",
                     headers = {"WWW-Authenticate" : "bearer"}
                     )
 

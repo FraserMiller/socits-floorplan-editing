@@ -5,12 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7f60bfb7-8ec0-4078-b4b0-7cdcd9d15dd8" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/profile/login/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/profile/sign-up/SignupForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/sign-up/SignupForm.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/profile/sign-up/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/sign-up/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/yarn.lock" beforeDir="false" afterPath="$PROJECT_DIR$/yarn.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../socits-fastapi-backend/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/../socits-fastapi-backend/main.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -79,7 +74,7 @@
       <workItem from="1756904116443" duration="7713000" />
       <workItem from="1756990909353" duration="14806000" />
       <workItem from="1757440260923" duration="8177000" />
-      <workItem from="1757595945212" duration="8506000" />
+      <workItem from="1757595945212" duration="8884000" />
     </task>
     <servers />
   </component>
