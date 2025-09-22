@@ -20,7 +20,6 @@ export default function userDashboard() {
         redirect('/profile/login', RedirectType.replace)
       }
       const data = await resp.then(response => response.json())
-      console.log(data)
       setUser(data.current_user)
       setIsLoading(false)
     }
@@ -29,9 +28,16 @@ export default function userDashboard() {
     }
   },[])
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     // remove token
-    userLogoutRequest()
+
+    let redirectURL = '/dashboard'
+    const resp = await userLogoutRequest()
+    if(resp.status === 200){
+      redirect(redirectURL, RedirectType.replace)
+    }else{
+      console.error(resp.status)
+    }
   }
 
   if (isLoading) {

@@ -5,14 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7f60bfb7-8ec0-4078-b4b0-7cdcd9d15dd8" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/../socits-fastapi-backend/db_interface/user.py" beforeDir="false" afterPath="$PROJECT_DIR$/../socits-fastapi-backend/db_interface/user.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../socits-fastapi-backend/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/../socits-fastapi-backend/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/dashboard/layouts/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/layouts/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/app/dashboard/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/profile/login/LoginForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/LoginForm.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/profile/login/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/page.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -38,24 +35,44 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "Merging auth-gui",
-    "last_opened_file_path": "/home/fraser/Documents/GUSS/socits-floorplan-editing/socits-react-app",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "yarn",
-    "ts.external.directory.path": "/home/fraser/Documents/GUSS/socits-floorplan-editing/socits-react-app/node_modules/typescript/lib",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;auth-gui&quot;,
+    &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
+    &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/fraser/Documents/GUSS/SOCITS/socits-floorplan-editing/socits-react-app&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;yarn&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;/home/fraser/Documents/GUSS/socits-floorplan-editing/socits-react-app/node_modules/typescript/lib&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
+  <component name="RunManager" selected="npm.Next.js: server-side">
+    <configuration name="Next.js: debug client-side" type="JavascriptDebugType" uri="http://localhost:3000/">
+      <method v="2" />
+    </configuration>
+    <configuration name="Next.js: server-side" type="js.build_tools.npm">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="dev" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+  </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-1d06a55b98c1-0b3e54e931b4-JavaScript-WS-241.18034.50" />
+        <option value="bundled-js-predefined-d6986cc7102b-9c94529fcfe0-JavaScript-WS-252.26199.162" />
       </set>
     </attachedChunks>
   </component>
@@ -71,6 +88,9 @@
       <workItem from="1752595898256" duration="1186000" />
       <workItem from="1753997444361" duration="5124000" />
       <workItem from="1754158029449" duration="22000" />
+      <workItem from="1758561126079" duration="780000" />
+      <workItem from="1758561919884" duration="822000" />
+      <workItem from="1758562746951" duration="2460000" />
     </task>
     <servers />
   </component>

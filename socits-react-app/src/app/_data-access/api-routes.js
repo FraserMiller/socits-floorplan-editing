@@ -16,7 +16,7 @@ export async function userLoginRequest(formData){
 
 export async function userLogoutRequest(){
     return fetch(`${API_ADDR}/logout`, {
-        method : 'GET',
+        method : 'POST',
         credentials : 'include',
     })
 }
