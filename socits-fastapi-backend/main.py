@@ -11,19 +11,19 @@ from datetime import timedelta, datetime, timezone
 import uvicorn
 from sqlmodel import create_engine, SQLModel
 from pydantic import ValidationError
-
 from db_interface import user as user_db
 from db_interface.db_url import DB_URL 
+from env_util import load_mode_env_vars, get_env_var
 import models
 import re
-# import mail
 
 # Initiates FASTAPI instance
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     engine = create_engine(DB_URL)
     SQLModel.metadata.create_all(engine)
-    await user_db.init_test_users()
+    if get_env_var("SOCITS_MODE") in ["DEV","TEST"]:
+        await user_db.init_test_users()
     yield
     SQLModel.metadata.drop_all(engine)
 
@@ -31,6 +31,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 if __name__=="__main__":
+    mode = get_env_var("SOCITS_MODE") 
+    load_mode_env_vars(mode)
+    print(f"Lauching in {mode} mode...")
     print("Starting app")
     uvicorn.run(app, port=8000)
 
@@ -187,10 +190,15 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()], res
                 )
 
 @app.post("/logout")
-async def logout(resp : Response):
-    resp.delete_cookie("socits_token")
-    resp.status_code = status.HTTP_200_OK
-    return resp
+async def logout(resp : Response, req : Request):
+    access_token = await get_access_token(req)
+    if access_token is None:
+        return HTTPException(
+                status_code = status.HTTP_400_BAD_REQUEST,
+                detail = "No access token found, thus cannot logout",
+                headers = {"WWW-Authenticate" : "bearer"}
+                )
+    resp.delete_cookie(key="access_token")
 
 @app.post("/sign_up")
 async def sign_up(email : Annotated[str , Form()], password : Annotated[str, Form()], confpassword : Annotated [str, Form()]) -> models.user.Public_User:
@@ -205,8 +213,9 @@ async def sign_up(email : Annotated[str , Form()], password : Annotated[str, For
                 detail = error.__dict__, 
                 headers = {"WWW-Authenticate" : "bearer"}
                 )
+
     try:
-        new_user = models.user.New_User(email = email, password = password, role = "Unverified")
+        new_user = models.user.New_User(email = email, password = password, role = role)
         valid_user = models.user.Validate_User.model_validate(new_user)
     except ValidationError as ve:
         print(ve.errors())
@@ -217,7 +226,7 @@ async def sign_up(email : Annotated[str , Form()], password : Annotated[str, For
                 )
         raise HTTPException(
                 status_code = status.HTTP_400_BAD_REQUEST,
-                detail = error_deets.__dict__, 
+                detail = error_deets.model_dump(), 
                 headers = {"WWW-Authenticate" : "bearer"}
                 )
     else:
