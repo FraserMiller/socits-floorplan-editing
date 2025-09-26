@@ -1,16 +1,42 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { getUserLayouts, createLayout, updateLayout, deleteLayout } from '../../_data-access/api-routes'
 
 export default function LayoutsDashboard() {
   const [layouts, setLayouts] = useState([])
   
-  // Check authentication on component mount
+  // Load layouts from database and check authentication
   useEffect(() => {
-    const token = localStorage.getItem('access_token')
-    if (!token) {
-      window.location.href = '/profile/login'
-      return
+    const loadLayouts = async () => {
+      const token = localStorage.getItem('access_token')
+      if (!token) {
+        window.location.href = '/profile/login'
+        return
+      }
+      
+      try {
+        const userLayouts = await getUserLayouts()
+        setLayouts(userLayouts)
+      } catch (error) {
+        console.error('Failed to load layouts:', error)
+        // If there's an error, show empty state
+        setLayouts([])
+      }
+    }
+    
+    loadLayouts()
+  }, [])
+
+  // Load custom room names from localStorage
+  useEffect(() => {
+    const savedCustomRooms = localStorage.getItem('customRoomNames')
+    if (savedCustomRooms) {
+      try {
+        setCustomRoomNames(JSON.parse(savedCustomRooms))
+      } catch (error) {
+        console.error('Failed to load custom room names:', error)
+      }
     }
   }, [])
   
@@ -31,14 +57,35 @@ export default function LayoutsDashboard() {
   const [layoutName, setLayoutName] = useState('')
   const [showGridSizeModal, setShowGridSizeModal] = useState(false)
   const [tempGridSize, setTempGridSize] = useState({ rows: 20, cols: 20 })
+  const [selectedPredefinedRoom, setSelectedPredefinedRoom] = useState('')
+  const [customRoomNames, setCustomRoomNames] = useState([])
 
-  // Initialize grid
+  // Base predefined room names
+  const basePredefinedRooms = [
+    'Corridor',
+    'Classroom',
+    'The Lunch Room',
+    'Toilets',
+    'Staff Room',
+    'Reception',
+    'School Doctor',
+    'PE Changing Room',
+    'Hall (PE only)',
+    'Hall (assembly+PE)'
+  ]
+
+  // Combined predefined rooms (base + custom)
+  const predefinedRooms = [...basePredefinedRooms, ...customRoomNames]
+
+  // Initialize grid (only for new layouts, not when editing)
   useEffect(() => {
-    const newGrid = Array(gridSize.rows).fill(null).map(() => 
-      Array(gridSize.cols).fill(null)
-    )
-    setGrid(newGrid)
-  }, [gridSize])
+    if (!isEditing) {
+      const newGrid = Array(gridSize.rows).fill(null).map(() => 
+        Array(gridSize.cols).fill(null)
+      )
+      setGrid(newGrid)
+    }
+  }, [gridSize, isEditing])
 
   const handleNewLayout = () => {
     setIsCreating(true)
@@ -68,8 +115,27 @@ export default function LayoutsDashboard() {
     setEditingLayoutId(layout.id)
     setLayoutName(layout.name)
     setRooms(layout.rooms || [])
-    setGridSize(layout.gridSize || { rows: 20, cols: 20 })
-    setGrid(layout.grid || Array(layout.gridSize?.rows || 20).fill(null).map(() => Array(layout.gridSize?.cols || 20).fill(null)))
+    
+    const newGridSize = layout.grid_size || { rows: 20, cols: 20 }
+    setGridSize(newGridSize)
+    
+    // Reconstruct grid from rooms data
+    const newGrid = Array(newGridSize.rows).fill(null).map(() => 
+      Array(newGridSize.cols).fill(null)
+    )
+    
+    // Fill grid with room data
+    if (layout.rooms) {
+      layout.rooms.forEach(room => {
+        room.cells.forEach(cell => {
+          if (cell.row < newGrid.length && cell.col < newGrid[0].length) {
+            newGrid[cell.row][cell.col] = room.id
+          }
+        })
+      })
+    }
+    
+    setGrid(newGrid)
     setCurrentRoom(null)
     setSelectedRoom(null)
     setIsDrawing(false)
@@ -79,11 +145,17 @@ export default function LayoutsDashboard() {
     setShowGridSizeModal(false)
     setRoomName('')
     setEditingRoomId(null)
-    setTempGridSize(layout.gridSize || { rows: 20, cols: 20 })
+    setTempGridSize(newGridSize)
   }
 
-  const handleDeleteLayout = (layoutId) => {
-    setLayouts(prev => prev.filter(layout => layout.id !== layoutId))
+  const handleDeleteLayout = async (layoutId) => {
+    try {
+      await deleteLayout(layoutId)
+      setLayouts(prev => prev.filter(layout => layout.id !== layoutId))
+    } catch (error) {
+      console.error('Failed to delete layout:', error)
+      alert('Failed to delete layout. Please try again.')
+    }
   }
 
   const handleCellMouseDown = (row, col, event) => {
@@ -228,42 +300,68 @@ export default function LayoutsDashboard() {
     return colors[Math.floor(Math.random() * colors.length)]
   }
 
+  const handlePredefinedRoomSelect = (roomType) => {
+    setSelectedPredefinedRoom(roomType)
+    setRoomName(roomType)
+  }
+
+  const addCustomRoomName = (roomName) => {
+    if (roomName && roomName.trim() && !basePredefinedRooms.includes(roomName.trim()) && !customRoomNames.includes(roomName.trim())) {
+      const newCustomRooms = [...customRoomNames, roomName.trim()]
+      setCustomRoomNames(newCustomRooms)
+      // Save to localStorage
+      localStorage.setItem('customRoomNames', JSON.stringify(newCustomRooms))
+    }
+  }
+
   const handleSaveRoomName = () => {
+    const finalRoomName = roomName.trim() || selectedPredefinedRoom || `Room ${rooms[rooms.length - 1].id}`
+    
+    // Add custom room name to the list if it's not already there
+    if (roomName.trim() && !basePredefinedRooms.includes(roomName.trim())) {
+      addCustomRoomName(roomName.trim())
+    }
+    
     const updatedRooms = rooms.map(room => 
       room.id === rooms[rooms.length - 1].id 
-        ? { ...room, name: roomName.trim() || `Room ${room.id}` }
+        ? { ...room, name: finalRoomName }
         : room
     )
     setRooms(updatedRooms)
     setRoomName('')
+    setSelectedPredefinedRoom('')
     setShowRoomNameModal(false)
   }
 
-  const handleSaveLayout = () => {
+  const handleSaveLayout = async () => {
     if (layoutName.trim() && rooms.length > 0) {
-      if (isEditing) {
-        // Update existing layout
-        setLayouts(prev => prev.map(layout => 
-          layout.id === editingLayoutId 
-            ? { ...layout, name: layoutName, rooms: rooms, grid: grid, gridSize: gridSize }
-            : layout
-        ))
-      } else {
-        // Create new layout
-        const newLayout = {
-          id: Date.now(), // Use timestamp as unique ID
+      try {
+        const layoutData = {
           name: layoutName,
-          rooms: rooms,
-          grid: grid,
-          gridSize: gridSize,
-          createdAt: new Date().toISOString()
+          grid_size: gridSize,
+          rooms: rooms
         }
-        setLayouts(prev => [...prev, newLayout])
+        
+        if (isEditing) {
+          // Update existing layout
+          const updatedLayout = await updateLayout(editingLayoutId, layoutData)
+          setLayouts(prev => prev.map(layout => 
+            layout.id === editingLayoutId ? updatedLayout : layout
+          ))
+        } else {
+          // Create new layout
+          const newLayout = await createLayout(layoutData)
+          setLayouts(prev => [...prev, newLayout])
+        }
+        
+        setIsCreating(false)
+        setIsEditing(false)
+        setEditingLayoutId(null)
+        setLayoutName('')
+      } catch (error) {
+        console.error('Failed to save layout:', error)
+        alert('Failed to save layout. Please try again.')
       }
-      setIsCreating(false)
-      setIsEditing(false)
-      setEditingLayoutId(null)
-      setLayoutName('')
     }
   }
 
@@ -277,18 +375,27 @@ export default function LayoutsDashboard() {
     if (room) {
       setEditingRoomId(roomId)
       setRoomName(room.name === `Room ${room.id}` ? '' : room.name)
+      setSelectedPredefinedRoom('')
       setShowRoomEditModal(true)
     }
   }
 
   const handleSaveRoomEdit = () => {
+    const finalRoomName = roomName.trim() || selectedPredefinedRoom || `Room ${editingRoomId}`
+    
+    // Add custom room name to the list if it's not already there
+    if (roomName.trim() && !basePredefinedRooms.includes(roomName.trim())) {
+      addCustomRoomName(roomName.trim())
+    }
+    
     const updatedRooms = rooms.map(room => 
       room.id === editingRoomId 
-        ? { ...room, name: roomName.trim() || `Room ${room.id}` }
+        ? { ...room, name: finalRoomName }
         : room
     )
     setRooms(updatedRooms)
     setRoomName('')
+    setSelectedPredefinedRoom('')
     setEditingRoomId(null)
     setShowRoomEditModal(false)
   }
@@ -355,7 +462,7 @@ export default function LayoutsDashboard() {
     // Add room data - each row represents one cell
     layout.rooms.forEach(room => {
       room.cells.forEach(cell => {
-        csvContent += `"${layout.name}","${layout.gridSize.rows}x${layout.gridSize.cols}","${room.id}","${room.name}","${room.color}",${cell.row},${cell.col}\n`
+        csvContent += `"${layout.name}","${layout.grid_size.rows}x${layout.grid_size.cols}","${room.id}","${room.name}","${room.color}",${cell.row},${cell.col}\n`
       })
     })
     
@@ -379,7 +486,7 @@ export default function LayoutsDashboard() {
     
     const currentLayout = {
       name: layoutName,
-      gridSize: gridSize,
+      grid_size: gridSize,
       rooms: rooms,
       grid: grid
     }
@@ -665,20 +772,58 @@ export default function LayoutsDashboard() {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-96">
               <h3 className="text-lg font-medium mb-4">Name Your Room</h3>
-              <p className="text-sm text-gray-600 mb-4">Leave blank to use automatic naming (Room 1, Room 2, etc.)</p>
-              <input
-                type="text"
-                placeholder="Enter room name (e.g., Kitchen, Living Room)"
-                value={roomName}
-                onChange={(e) => setRoomName(e.target.value)}
-                className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500 text-lg"
-                autoFocus
-              />
+              <p className="text-sm text-gray-600 mb-4">Choose from predefined options or enter a custom name</p>
+              
+              {/* Predefined Room Types */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Quick Select:
+                </label>
+                <div className="grid grid-cols-3 gap-2 max-h-32 overflow-y-auto border rounded-lg p-2">
+                  {predefinedRooms.map((roomType) => {
+                    const isCustomRoom = customRoomNames.includes(roomType)
+                    return (
+                      <button
+                        key={roomType}
+                        onClick={() => handlePredefinedRoomSelect(roomType)}
+                        className={`px-3 py-2 text-xs rounded border transition-colors ${
+                          selectedPredefinedRoom === roomType
+                            ? 'bg-blue-100 border-blue-500 text-blue-700'
+                            : isCustomRoom
+                            ? 'bg-green-50 border-green-300 text-green-700 hover:bg-green-100'
+                            : 'bg-gray-50 border-gray-300 text-gray-700 hover:bg-gray-100'
+                        }`}
+                        title={isCustomRoom ? 'Your custom room name' : 'Predefined room type'}
+                      >
+                        {roomType}
+                        {isCustomRoom && <span className="ml-1 text-green-600">★</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Room Name Input */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Custom Name:
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter custom room name"
+                  value={roomName}
+                  onChange={(e) => setRoomName(e.target.value)}
+                  className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500 text-lg"
+                  autoFocus
+                />
+              </div>
+
               <div className="flex justify-end space-x-2">
                 <button
                   onClick={() => {
                     setShowRoomNameModal(false)
                     setRoomName('')
+                    setSelectedPredefinedRoom('')
                   }}
                   className="px-4 py-2 text-gray-600 hover:text-gray-800"
                 >
@@ -700,20 +845,58 @@ export default function LayoutsDashboard() {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-96">
               <h3 className="text-lg font-medium mb-4">Edit Room Name</h3>
-              <p className="text-sm text-gray-600 mb-4">Leave blank to use automatic naming (Room 1, Room 2, etc.)</p>
-              <input
-                type="text"
-                placeholder="Enter room name (e.g., Kitchen, Living Room)"
-                value={roomName}
-                onChange={(e) => setRoomName(e.target.value)}
-                className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500 text-lg"
-                autoFocus
-              />
+              <p className="text-sm text-gray-600 mb-4">Choose from predefined options or enter a custom name</p>
+              
+              {/* Predefined Room Types */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Quick Select:
+                </label>
+                <div className="grid grid-cols-3 gap-2 max-h-32 overflow-y-auto border rounded-lg p-2">
+                  {predefinedRooms.map((roomType) => {
+                    const isCustomRoom = customRoomNames.includes(roomType)
+                    return (
+                      <button
+                        key={roomType}
+                        onClick={() => handlePredefinedRoomSelect(roomType)}
+                        className={`px-3 py-2 text-xs rounded border transition-colors ${
+                          selectedPredefinedRoom === roomType
+                            ? 'bg-blue-100 border-blue-500 text-blue-700'
+                            : isCustomRoom
+                            ? 'bg-green-50 border-green-300 text-green-700 hover:bg-green-100'
+                            : 'bg-gray-50 border-gray-300 text-gray-700 hover:bg-gray-100'
+                        }`}
+                        title={isCustomRoom ? 'Your custom room name' : 'Predefined room type'}
+                      >
+                        {roomType}
+                        {isCustomRoom && <span className="ml-1 text-green-600">★</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Room Name Input */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Custom Name:
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter custom room name"
+                  value={roomName}
+                  onChange={(e) => setRoomName(e.target.value)}
+                  className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none text-gray-900 placeholder-gray-500 text-lg"
+                  autoFocus
+                />
+              </div>
+
               <div className="flex justify-end space-x-2">
                 <button
                   onClick={() => {
                     setShowRoomEditModal(false)
                     setRoomName('')
+                    setSelectedPredefinedRoom('')
                     setEditingRoomId(null)
                   }}
                   className="px-4 py-2 text-gray-600 hover:text-gray-800"
