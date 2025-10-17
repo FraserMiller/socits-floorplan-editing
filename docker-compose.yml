@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+
+#  db:
+#    image: postgres
+#    restart: always
+#    environment:
+#       POSTGRES_PASSWORD: "example"
+#       POSTGRES_USER: "postgres"
+#       POSTGRES_DB: "socits_db"
+#       PGUSER: "postgres"
+#    ports: 
+#      - "5432:5432"
+#    expose:
+#      - "5432"
+#    networks:
+#      - socits-network
+#    volumes:
+#      - dev_vol:/var/lib/postgresql/data
+#    # Health check required to allow db to ready up before backend attempts connection
+#    healthcheck:
+#      test: ["CMD-SHELL", "pg_isready","-q","-p", "5432", "-d","${POSTGRES_DB}","-U","${POSTGRES_USER}"]
+#      interval: 1s
+#      timeout: 5s
+#      retries: 10
+
+  test_db:
+    image: postgres
+    restart: always
+    environment:
+       POSTGRES_PASSWORD: "test"
+       POSTGRES_USER: "postgres"
+       POSTGRES_DB: "socits_test_db"
+       PGUSER: "postgres"
+    ports: 
+      - "5431:5431"
+    expose: 
+      - "5431"
+    networks:
+      - socits-network
+    command: -p 5431
+    # Health check required to allow db to ready up before backend attempts connection
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -p 5431 -d socits_test_db -U postgres"]
+      interval: 1s
+      timeout: 5s
+      retries: 10
+
+  # this is a PHP frontend that allows us to directly access the DB
+  adminer:
+    image: adminer
+    restart: always
+    networks:
+      - socits-network
+    ports:
+      - 8080:8080
+
+  backend:
+    build:
+      context: ./socits-fastapi-backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./socits-fastapi-backend:/app
+      - /app/node_modules
+    environment:
+      - PYTHONPATH=/app
+    env_file:
+      - ./socits-fastapi-backend/.env_api
+    depends_on:
+#      db:
+#        condition: service_healthy
+      test_db:
+        condition: service_healthy
+    networks:
+      - socits-network
+
+  frontend:
+    build:
+      context: ./socits-react-app
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./socits-react-app:/app
+      - /app/node_modules
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - socits-network
+
+networks:
+  socits-network:
+    driver: bridge
+
