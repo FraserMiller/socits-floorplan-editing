@@ -4,6 +4,8 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from argon2 import PasswordHasher
 from typing import Annotated
+#from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from secrets import token_bytes
 from contextlib import asynccontextmanager
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -37,7 +39,10 @@ if __name__=="__main__":
     print("Starting app")
     uvicorn.run(app, port=8000)
 
-JWT_KEY = "replace me with EdDSA" # Secret key used for JWT token signing
+#JWT_PRIVATE = Ed25519PrivateKey.generate()
+#JWT_PUBLIC = JWT_PRIVATE.public_key()
+#JWT_ALG = "EdDSA"
+JWT_KEY = token_bytes(128)
 JWT_ALG = "HS256"
 JWT_EXP = 15 # default JWT time duration in minutes
 
@@ -91,7 +96,7 @@ async def create_access_token(username: str, role : str ,expire_delta: timedelta
             role = role,
             )
     tpl_dict = dict(tpl)
-    jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,JWT_ALG)
+    jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,algorithm=JWT_ALG)
     return jwt_encoded
 
 async def get_access_token(req: Request) -> str | None:
@@ -129,7 +134,7 @@ async def get_current_user(req : Request):
         jwt_res = await get_access_token(req)
         if jwt_res is None:
             raise cred_missing
-        payload = jwt.decode(jwt_res,JWT_KEY, JWT_ALG)
+        payload = jwt.decode(jwt_res,JWT_KEY, algorithms=[JWT_ALG])
 
         if payload.get("sub") is not None:
             user = await user_db.get_user(username = payload.get("sub"))

@@ -16,11 +16,15 @@ Adminer gives us direct access to the Postres instance. You can access it via lo
 * data is left blank
 
 This should give you access.
+#### Enviroment Variables
+As of the current iteration, we only use enviroment variables to switch between the production and testing database. This also involves two seperate written `docker-compose` files. One with `test-db` (development/text db) and the other with `db` (the production db). This is done to completely seperate the two in order to avoid any possible mix up between the two databases.
 
-## Suggestions for a good README
+- The backend enviroment file is `{PROJECT ROOT}/socits-fastapi-backend/.env_api`
+- There is currently no enviroment variable files related to the front end.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
+`.env_api` currently hold the mode and the database url information used by `sqlmodel`.
+- **SOCITS_MODE** : either "DEV", "TEST" or "PROD". This is used to in the `main.lifespan` function to initalise the test users when in "DEV" or "TEST" mode. Aside from that, it's used in a print statement that displays the current mode on docker-compose start up.
+- **DB_\***: variables that hold values used when defining the database url. This tells the fastAPI instance which database it's to connect to in `{PROJECT ROOT}/socits-fastapi-backend/db_interface/db_url.py`. See this [GeekForGeeks article on connecting DB using SQLAlchemy][https://www.geeksforgeeks.org/python/connecting-to-sql-database-using-sqlalchemy-in-python/] for more information. You can find infomration regarding the DB instance in the `{PROJECT ROOT}/docker-compose.yml`.
 ## Name
 Socits-floorplan-editing
 
