@@ -245,19 +245,48 @@ async def get_layout(layout_id: int, user: Annotated[user_db.User, Depends(get_c
 @app.post("/layouts", response_model=layout_models.Layout_Response)
 async def create_layout(layout_data: layout_models.Layout_Create, user: Annotated[user_db.User, Depends(get_current_user)]):
     """Create a new layout for the current user"""
-    layout = await layout_db.create_layout(user.id, layout_data)
-    return layout
+    print(f"=== CREATE LAYOUT BACKEND ===")
+    print(f"User ID: {user.id}")
+    print(f"Layout data: {layout_data}")
+    print(f"Layout data model dump: {layout_data.model_dump()}")
+    
+    try:
+        layout = await layout_db.create_layout(user.id, layout_data)
+        print(f"Layout created successfully: {layout}")
+        return layout
+    except Exception as e:
+        print(f"Error creating layout: {e}")
+        print(f"Error type: {type(e)}")
+        import traceback
+        traceback.print_exc()
+        raise e
 
 @app.put("/layouts/{layout_id}", response_model=layout_models.Layout_Response)
 async def update_layout(layout_id: int, layout_data: layout_models.Layout_Update, user: Annotated[user_db.User, Depends(get_current_user)]):
     """Update an existing layout"""
-    layout = await layout_db.update_layout(layout_id, user.id, layout_data)
-    if not layout:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Layout not found"
-        )
-    return layout
+    print(f"=== UPDATE LAYOUT BACKEND ===")
+    print(f"Layout ID: {layout_id}")
+    print(f"User ID: {user.id}")
+    print(f"Layout data: {layout_data}")
+    print(f"Layout data model dump: {layout_data.model_dump()}")
+    
+    try:
+        layout = await layout_db.update_layout(layout_id, user.id, layout_data)
+        print(f"Layout update result: {layout}")
+        
+        if not layout:
+            print("Layout not found for update")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Layout not found"
+            )
+        return layout
+    except Exception as e:
+        print(f"Error updating layout: {e}")
+        print(f"Error type: {type(e)}")
+        import traceback
+        traceback.print_exc()
+        raise e
 
 @app.delete("/layouts/{layout_id}")
 async def delete_layout(layout_id: int, user: Annotated[user_db.User, Depends(get_current_user)]):

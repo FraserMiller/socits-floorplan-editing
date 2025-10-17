@@ -334,34 +334,67 @@ export default function LayoutsDashboard() {
   }
 
   const handleSaveLayout = async () => {
-    if (layoutName.trim() && rooms.length > 0) {
-      try {
-        const layoutData = {
-          name: layoutName,
-          grid_size: gridSize,
-          rooms: rooms
-        }
-        
-        if (isEditing) {
-          // Update existing layout
-          const updatedLayout = await updateLayout(editingLayoutId, layoutData)
-          setLayouts(prev => prev.map(layout => 
-            layout.id === editingLayoutId ? updatedLayout : layout
-          ))
-        } else {
-          // Create new layout
-          const newLayout = await createLayout(layoutData)
-          setLayouts(prev => [...prev, newLayout])
-        }
-        
-        setIsCreating(false)
-        setIsEditing(false)
-        setEditingLayoutId(null)
-        setLayoutName('')
-      } catch (error) {
-        console.error('Failed to save layout:', error)
-        alert('Failed to save layout. Please try again.')
+    console.log('=== SAVE LAYOUT DEBUG ===')
+    console.log('Layout name:', layoutName)
+    console.log('Layout name trimmed:', layoutName.trim())
+    console.log('Rooms length:', rooms.length)
+    console.log('Rooms:', rooms)
+    console.log('Is editing:', isEditing)
+    console.log('Editing layout ID:', editingLayoutId)
+    console.log('Grid size:', gridSize)
+    
+    if (!layoutName.trim()) {
+      console.error('SAVE FAILED: Layout name is empty')
+      alert('Please enter a layout name')
+      return
+    }
+    
+    if (rooms.length === 0) {
+      console.error('SAVE FAILED: No rooms to save')
+      alert('Please add at least one room before saving')
+      return
+    }
+    
+    try {
+      const layoutData = {
+        name: layoutName,
+        grid_size: gridSize,
+        rooms: rooms
       }
+      
+      console.log('Layout data to save:', layoutData)
+      
+      if (isEditing) {
+        console.log('Updating existing layout with ID:', editingLayoutId)
+        // Update existing layout
+        const updatedLayout = await updateLayout(editingLayoutId, layoutData)
+        console.log('Updated layout response:', updatedLayout)
+        setLayouts(prev => prev.map(layout => 
+          layout.id === editingLayoutId ? updatedLayout : layout
+        ))
+      } else {
+        console.log('Creating new layout')
+        // Create new layout
+        const newLayout = await createLayout(layoutData)
+        console.log('New layout response:', newLayout)
+        setLayouts(prev => [...prev, newLayout])
+      }
+      
+      console.log('Save successful, resetting form')
+      setIsCreating(false)
+      setIsEditing(false)
+      setEditingLayoutId(null)
+      setLayoutName('')
+      setRooms([])
+      setGrid([])
+    } catch (error) {
+      console.error('SAVE FAILED with error:', error)
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        response: error.response
+      })
+      alert(`Failed to save layout: ${error.message}`)
     }
   }
 
@@ -455,15 +488,78 @@ export default function LayoutsDashboard() {
     setShowGridSizeModal(false)
   }
 
-  const exportLayoutToCSV = (layout) => {
-    // Create CSV content
-    let csvContent = 'Layout Name,Grid Size,Room ID,Room Name,Room Color,Row,Column\n'
+  const createRoomNameToNumberMapping = (rooms) => {
+    const mapping = {}
+    let nextNumber = 2 // Start from 2 (0 = inaccessible, 1 = corridor)
     
-    // Add room data - each row represents one cell
+    // First pass: identify corridors and assign them number 1
+    const corridors = rooms.filter(room => 
+      room.name.toLowerCase().includes('corridor') || 
+      room.name.toLowerCase().includes('hallway') ||
+      room.name.toLowerCase().includes('passage')
+    )
+    
+    corridors.forEach(room => {
+      if (!mapping[room.name]) {
+        mapping[room.name] = 1
+      }
+    })
+    
+    // Second pass: assign numbers to other rooms
+    rooms.forEach(room => {
+      if (!mapping[room.name]) {
+        mapping[room.name] = nextNumber
+        nextNumber++
+      }
+    })
+    
+    return mapping
+  }
+
+  const exportLayoutToCSV = (layout) => {
+    const { rows, cols } = layout.grid_size
+    
+    // Create room name to number mapping
+    const roomNameToNumber = createRoomNameToNumberMapping(layout.rooms)
+    
+    // Initialize matrix with all 0s (inaccessible)
+    const matrix = Array(rows).fill().map(() => Array(cols).fill(0))
+    
+    // Fill matrix with room numbers
     layout.rooms.forEach(room => {
+      const roomNumber = roomNameToNumber[room.name]
       room.cells.forEach(cell => {
-        csvContent += `"${layout.name}","${layout.grid_size.rows}x${layout.grid_size.cols}","${room.id}","${room.name}","${room.color}",${cell.row},${cell.col}\n`
+        if (cell.row >= 0 && cell.row < rows && cell.col >= 0 && cell.col < cols) {
+          matrix[cell.row][cell.col] = roomNumber
+        }
       })
+    })
+    
+    // Create CSV content with raw matrix first, then descriptive text and legend
+    let csvContent = ''
+    
+    // Add raw matrix data first (no descriptive text)
+    matrix.forEach(row => {
+      csvContent += row.join(',') + '\n'
+    })
+    
+    // Add separator and descriptive information
+    csvContent += '\n\nFLOORPLAN INFORMATION\n'
+    csvContent += `Grid Size: ${rows}x${cols}\n`
+    
+    // Add legend section
+    csvContent += '\nFLOORPLAN LEGEND\n'
+    csvContent += 'Number,Room Name,Description\n'
+    csvContent += '0,Inaccessible,Areas that cannot be accessed\n'
+    csvContent += '1,Corridor,Passageways and hallways\n'
+    
+    // Add room legend entries
+    const sortedRooms = Object.entries(roomNameToNumber)
+      .filter(([name, number]) => number > 1) // Skip corridors (already added)
+      .sort((a, b) => a[1] - b[1]) // Sort by number
+    
+    sortedRooms.forEach(([roomName, number]) => {
+      csvContent += `${number},"${roomName}",Room or functional area\n`
     })
     
     // Create and download file
@@ -471,7 +567,7 @@ export default function LayoutsDashboard() {
     const link = document.createElement('a')
     const url = URL.createObjectURL(blob)
     link.setAttribute('href', url)
-    link.setAttribute('download', `${layout.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_floorplan.csv`)
+    link.setAttribute('download', `${layout.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_floorplan_matrix.csv`)
     link.style.visibility = 'hidden'
     document.body.appendChild(link)
     link.click()
