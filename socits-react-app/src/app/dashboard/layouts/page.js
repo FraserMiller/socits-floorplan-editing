@@ -207,7 +207,7 @@ export default function LayoutsDashboard() {
           id: newRoomId,
           name: '',
           cells: [{ row, col }],
-          color: getRandomColor()
+          color: getRandomColor() // Will be updated when room name is set
         }
         
         const newGrid = [...grid]
@@ -218,11 +218,6 @@ export default function LayoutsDashboard() {
         setIsDrawing(true)
       }
     }
-  }
-
-  const handleCellClick = (row, col) => {
-    // Only handle clicks if we're not currently drawing
-    if (!isCreating || isDrawing) return
   }
 
   const handleCellMouseEnter = (row, col, event) => {
@@ -297,7 +292,20 @@ export default function LayoutsDashboard() {
       '#FF8A80', '#80CBC4', '#81D4FA', '#A5D6A7',
       '#FFF59D', '#CE93D8', '#80CEE1', '#FFCC80'
     ]
-    return colors[Math.floor(Math.random() * colors.length)]
+    
+    // Get colors already used by existing rooms
+    const usedColors = rooms.map(room => room.color)
+    
+    // Find available colors (not used yet)
+    const availableColors = colors.filter(color => !usedColors.includes(color))
+    
+    // If all colors are used, return a random one (fallback)
+    if (availableColors.length === 0) {
+      return colors[Math.floor(Math.random() * colors.length)]
+    }
+    
+    // Return a random color from available colors
+    return availableColors[Math.floor(Math.random() * availableColors.length)]
   }
 
   const handlePredefinedRoomSelect = (roomType) => {
