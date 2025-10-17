@@ -77,15 +77,14 @@ export default function LayoutsDashboard() {
   // Combined predefined rooms (base + custom)
   const predefinedRooms = [...basePredefinedRooms, ...customRoomNames]
 
-  // Initialize grid (only for new layouts, not when editing)
   useEffect(() => {
-    if (!isEditing) {
+    if (!isEditing && !isCreating) {
       const newGrid = Array(gridSize.rows).fill(null).map(() => 
         Array(gridSize.cols).fill(null)
       )
       setGrid(newGrid)
     }
-  }, [gridSize, isEditing])
+  }, [gridSize, isEditing, isCreating])
 
   const handleNewLayout = () => {
     setIsCreating(true)
@@ -468,7 +467,7 @@ export default function LayoutsDashboard() {
     )
 
     // If we're editing an existing layout, try to preserve existing rooms
-    if (isEditing && rooms.length > 0) {
+    if (rooms.length > 0) {
       rooms.forEach(room => {
         room.cells.forEach(cell => {
           if (cell.row < tempGridSize.rows && cell.col < tempGridSize.cols) {
