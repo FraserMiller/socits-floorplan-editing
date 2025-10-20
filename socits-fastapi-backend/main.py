@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException, status, Response, Request, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm 
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from typing import List 
 
 from argon2 import PasswordHasher
 from typing import Annotated
@@ -14,9 +15,12 @@ import uvicorn
 from sqlmodel import create_engine, SQLModel
 from pydantic import ValidationError
 from db_interface import user as user_db
+from db_interface import layout as layout_db
 from db_interface.db_url import DB_URL 
 from env_util import load_mode_env_vars, get_env_var
 import models
+import models.layout as layout_models
+import mail
 import re
 
 # Initiates FASTAPI instance
@@ -251,3 +255,101 @@ async def sign_up(email : Annotated[str , Form()], password : Annotated[str, For
                     detail = "Unable to create user due to server error",
                     headers = {"WWW-Authenticate" : "bearer"}
                    )
+
+#@app.get("/forgot_password")
+#async def forgot_passowrd(request : models.password_reset.PasswordResetRequest):
+#    user = await user_db.get_user(username= request.email)
+#    if user:
+#        print(f"Password Reset Request: User {request.email} not found, nothing to do...")
+#        return None
+#
+#    token = await create_password_reset_token(username=request.email, expire_delta= None )
+#    url = f"http://localhost:8000/reset_password/{token}"
+#
+#    email = {"reset link" : url}
+#
+#    message = MessageSchema(
+#            subject= "Socits Password Reset",
+#            recipients = ["fraser.miller@glasgow.ac.uk"],
+#            template_body= email,
+#            subtype = MessageType.html
+#            )
+#
+#
+#@app.post("/reset_password")
+#async def reset_password(token)
+
+# Layout endpoints
+@app.get("/layouts", response_model=List[layout_models.Layout_Response])
+async def get_user_layouts(user: Annotated[user_db.User, Depends(get_current_user)]):
+    """Get all layouts for the current user"""
+    layouts = await layout_db.get_user_layouts(user.id)
+    return layouts
+
+@app.get("/layouts/{layout_id}", response_model=layout_models.Layout_Response)
+async def get_layout(layout_id: int, user: Annotated[user_db.User, Depends(get_current_user)]):
+    """Get a specific layout by ID"""
+    layout = await layout_db.get_layout_by_id(layout_id, user.id)
+    if not layout:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Layout not found"
+        )
+    return layout
+
+@app.post("/layouts", response_model=layout_models.Layout_Response)
+async def create_layout(layout_data: layout_models.Layout_Create, user: Annotated[user_db.User, Depends(get_current_user)]):
+    """Create a new layout for the current user"""
+    print(f"=== CREATE LAYOUT BACKEND ===")
+    print(f"User ID: {user.id}")
+    print(f"Layout data: {layout_data}")
+    print(f"Layout data model dump: {layout_data.model_dump()}")
+    
+    try:
+        layout = await layout_db.create_layout(user.id, layout_data)
+        print(f"Layout created successfully: {layout}")
+        return layout
+    except Exception as e:
+        print(f"Error creating layout: {e}")
+        print(f"Error type: {type(e)}")
+        import traceback
+        traceback.print_exc()
+        raise e
+
+@app.put("/layouts/{layout_id}", response_model=layout_models.Layout_Response)
+async def update_layout(layout_id: int, layout_data: layout_models.Layout_Update, user: Annotated[user_db.User, Depends(get_current_user)]):
+    """Update an existing layout"""
+    print(f"=== UPDATE LAYOUT BACKEND ===")
+    print(f"Layout ID: {layout_id}")
+    print(f"User ID: {user.id}")
+    print(f"Layout data: {layout_data}")
+    print(f"Layout data model dump: {layout_data.model_dump()}")
+    
+    try:
+        layout = await layout_db.update_layout(layout_id, user.id, layout_data)
+        print(f"Layout update result: {layout}")
+        
+        if not layout:
+            print("Layout not found for update")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Layout not found"
+            )
+        return layout
+    except Exception as e:
+        print(f"Error updating layout: {e}")
+        print(f"Error type: {type(e)}")
+        import traceback
+        traceback.print_exc()
+        raise e
+
+@app.delete("/layouts/{layout_id}")
+async def delete_layout(layout_id: int, user: Annotated[user_db.User, Depends(get_current_user)]):
+    """Delete a layout"""
+    success = await layout_db.delete_layout(layout_id, user.id)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Layout not found"
+        )
+    return {"message": "Layout deleted successfully"}
