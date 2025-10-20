@@ -1,10 +1,12 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Response, Request, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from typing import List 
 
 from argon2 import PasswordHasher
 from typing import Annotated
+#from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from secrets import token_bytes
 from contextlib import asynccontextmanager
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -12,21 +14,22 @@ from datetime import timedelta, datetime, timezone
 import uvicorn
 from sqlmodel import create_engine, SQLModel
 from pydantic import ValidationError
-from fastapi_mail import FastMail, MessageSchema, MessageType
-
 from db_interface import user as user_db
 from db_interface import layout as layout_db
 from db_interface.db_url import DB_URL 
+from env_util import load_mode_env_vars, get_env_var
 import models
 import models.layout as layout_models
 import mail
+import re
 
 # Initiates FASTAPI instance
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     engine = create_engine(DB_URL)
     SQLModel.metadata.create_all(engine)
-    await user_db.init_test_users()
+    if get_env_var("SOCITS_MODE") in ["DEV","TEST"]:
+        await user_db.init_test_users()
     yield
     SQLModel.metadata.drop_all(engine)
 
@@ -34,10 +37,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 if __name__=="__main__":
+    mode = get_env_var("SOCITS_MODE") 
+    load_mode_env_vars(mode)
+    print(f"Lauching in {mode} mode...")
     print("Starting app")
     uvicorn.run(app, port=8000)
 
-JWT_KEY = "replace me with EdDSA" # Secret key used for JWT token signing
+#JWT_PRIVATE = Ed25519PrivateKey.generate()
+#JWT_PUBLIC = JWT_PRIVATE.public_key()
+#JWT_ALG = "EdDSA"
+JWT_KEY = token_bytes(128)
 JWT_ALG = "HS256"
 JWT_EXP = 15 # default JWT time duration in minutes
 
@@ -91,26 +100,57 @@ async def create_access_token(username: str, role : str ,expire_delta: timedelta
             role = role,
             )
     tpl_dict = dict(tpl)
-    jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,JWT_ALG)
+    jwt_encoded = jwt.encode(tpl_dict,JWT_KEY,algorithm=JWT_ALG)
     return jwt_encoded
 
-async def get_current_user(token : Annotated[str, Depends(oauth2_scheme)]):
+async def get_access_token(req: Request) -> str | None:
+    token = req.cookies.get("socits_token")
+
+    if token is None:
+        return None
+
+    jwt_pattern = r"access_token='([\S]+\.[\S]+\.[\S]+)'"
+    match = re.match(jwt_pattern, token)
+    if match is not None:
+        print(match.group(1))
+        return match.group(1) 
+    print("no match found")
+    return None
+
+async def get_current_user(req : Request):
     cred_except = HTTPException(
             status_code = status.HTTP_401_UNAUTHORIZED,
             detail = "Issue involving user credentials",
             headers = {"WWW-Authenticate" : "bearer"}
             )
+    cred_missing = HTTPException(
+            status_code = status.HTTP_401_UNAUTHORIZED,
+            detail = "Missing credentials",
+            headers = {"WWW-Authenticate" : "bearer"}
+            )
+    server_error = HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Something went wrong when trying fetch user info",
+            headers = {"WWW-Autheticate" : "bearer"}
+            )
+
     try:
-        payload = dict(jwt.decode(token,key=JWT_KEY, algorithms=[JWT_ALG]))
-        email  = payload.get("sub")
-        if email is None:
-            raise cred_except
+        jwt_res = await get_access_token(req)
+        if jwt_res is None:
+            raise cred_missing
+        payload = jwt.decode(jwt_res,JWT_KEY, algorithms=[JWT_ALG])
+
+        if payload.get("sub") is not None:
+            user = await user_db.get_user(username = payload.get("sub"))
+
+            if user is None:
+                raise cred_except
+            return user
+
     except InvalidTokenError:
         raise cred_except
-    user = await user_db.get_user(username = email)
-    if user is None:
-        raise cred_except
-    return user
+
+    raise server_error 
 
 async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_current_user)]):
     # Double checks that this role exists
@@ -126,26 +166,13 @@ async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_c
             return None
         return user
 
-#async def create_password_reset_token(username: str, expire_delta: timedelta | None):
-#    expire = datetime.now(timezone.utc) + timedelta(minutes=JWT_EXP)
-#    if expire_delta != None:
-#            expire = datetime.now(timezone.utc) + expire_delta
-#
-#    rpt = dict(models.token.ResetPassword(
-#            sub = username,
-#            exp = expire
-#            ))
-#
-#    jwt_encoded = jwt.encode(rpt, JWT_KEY, JWT_ALG)
-#    return jwt_encoded
-
-
 @app.get("/current_user")
 async def get_user_dashboard(user : Annotated[user_db.User, Depends(get_current_user)]):
+    print(f"found user: {user}" )
     return {"current_user": user}
 
-@app.post("/token", response_model = models.token.Token)
-async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> models.token.Token:
+@app.post("/token")
+async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()], resp: Response):
     user = await verify_user(form_data.username, form_data.password)
     if not user :
         raise HTTPException(
@@ -157,8 +184,13 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> 
     if user.user_role:
         access_token = await create_access_token(username=user.email, role=user.user_role.roleName, expire_delta=None)
         token = models.token.Token(access_token = access_token, token_type="bearer")
-        print(f"Token: {token}")
-        return token
+        resp.set_cookie(key = "socits_token", 
+                        value = f"{token}", 
+                        httponly= True, 
+                        expires = (60*JWT_EXP), 
+                        secure = False, # [TODO] set to True when HTTPS connection set up 
+                        domain = "localhost")
+        resp.status_code = status.HTTP_200_OK
     else:
         raise HTTPException(
                 status_code= status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -166,10 +198,33 @@ async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()]) -> 
                 headers = {"WWW-Authenticate": "bearer"},
                 )
 
+@app.post("/logout")
+async def logout(resp : Response, req : Request):
+    access_token = await get_access_token(req)
+    if access_token is None:
+        return HTTPException(
+                status_code = status.HTTP_400_BAD_REQUEST,
+                detail = "No access token found, thus cannot logout",
+                headers = {"WWW-Authenticate" : "bearer"}
+                )
+    resp.delete_cookie(key="access_token")
+
 @app.post("/sign_up")
-async def sign_up(new_user : models.user.New_User) -> models.user.Public_User:
+async def sign_up(email : Annotated[str , Form()], password : Annotated[str, Form()], confpassword : Annotated [str, Form()]) -> models.user.Public_User:
+    if not (password == confpassword):
+        error = models.error.Error_Obj(
+                error_type = "Mismatched Password",
+                error_msg = "Passwords should be identical",
+                error_loc = "password"
+                )
+        raise HTTPException(
+                status_code = status.HTTP_400_BAD_REQUEST,
+                detail = error.__dict__, 
+                headers = {"WWW-Authenticate" : "bearer"}
+                )
 
     try:
+        new_user = models.user.New_User(email = email, password = password, role = role)
         valid_user = models.user.Validate_User.model_validate(new_user)
     except ValidationError as ve:
         print(ve.errors())
@@ -187,7 +242,7 @@ async def sign_up(new_user : models.user.New_User) -> models.user.Public_User:
         if valid_user.role != "Unverified":
             raise HTTPException(
                     status_code = status.HTTP_400_BAD_REQUEST,
-                    detail = "Invalid user role. Must be unverified.",
+                    detail = "Invalid user role. New users MUST be unverified!",
                     headers = {"WWW-Authenticate" : "bearer"}
                     )
 
@@ -298,5 +353,3 @@ async def delete_layout(layout_id: int, user: Annotated[user_db.User, Depends(ge
             detail="Layout not found"
         )
     return {"message": "Layout deleted successfully"}
-
-    

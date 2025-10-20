@@ -20,7 +20,7 @@ function LoginForm(props) {
             id="username"
             name="username"
             required
-            className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg 
+            className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg
                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
                      text-gray-900 placeholder-gray-500 transition-colors"
             placeholder="Enter your email"
@@ -45,7 +45,7 @@ function LoginForm(props) {
             id="password"
             name="password"
             required
-            className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg 
+            className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg
                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
                      text-gray-900 placeholder-gray-500 transition-colors"
             placeholder="Enter your password"
@@ -112,4 +112,4 @@ function LoginForm(props) {
   )
 }
 
-export default LoginForm
+export default LoginForm;

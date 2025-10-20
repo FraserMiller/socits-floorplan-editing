@@ -67,6 +67,8 @@ services:
       - /app/node_modules
     environment:
       - PYTHONPATH=/app
+    env_file:
+      - ./socits-fastapi-backend/.env_api
     depends_on:
 #      db:
 #        condition: service_healthy
