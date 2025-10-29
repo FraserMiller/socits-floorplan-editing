@@ -674,7 +674,7 @@ export default function LayoutsDashboard() {
                   {layouts.length === 0 ? (
                     <div className="text-center py-8">
                       <p className="text-gray-500 text-lg">No layouts created yet</p>
-                      <p className="text-gray-400 text-sm mt-2">Click "New Layout" to create your first floor plan</p>
+                      <p className="text-gray-400 text-sm mt-2">Click  	&ldquo;New Layout&rdquo; to create your first floor plan</p>
                     </div>
                   ) : (
                     layouts.map((layout) => (

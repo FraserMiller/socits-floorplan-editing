@@ -101,7 +101,7 @@ function Login() {
             {/* Footer */}
             <div className="text-center">
               <p className="text-sm text-gray-600">
-                Don't have an account?{' '}
+                Don&lsquo;t have an account?{' '}
                 <a href="/signup" className="font-medium text-blue-600 hover:text-blue-500 transition-colors">
                   Sign up here
                 </a>

@@ -11,8 +11,11 @@ RUN npm install
 # Copy application code
 COPY . .
 
+# Builds the product
+RUN npm run build
+
 # Expose port
 EXPOSE 3000
 
 # Command for development with hot reload
-CMD ["npm", "run", "build"] 
+CMD ["npm", "run", "start"]

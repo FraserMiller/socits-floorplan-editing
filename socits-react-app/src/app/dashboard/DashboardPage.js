@@ -15,7 +15,6 @@ export default function userDashboard() {
   useEffect(() => {
     async function getCurrentUser() {
       const resp = fetchCurrentUser()
-      console.log("here")
       if((await resp).status === 401 ){
         redirect('/profile/login', RedirectType.replace)
       }
@@ -26,7 +25,7 @@ export default function userDashboard() {
     if(!user){
       getCurrentUser()
     }
-  },[])
+  },)
 
   const handleLogout = async () => {
     // remove token
@@ -98,7 +97,7 @@ export default function userDashboard() {
               Welcome back, {user.email.split('@')[0]}!
             </h2>
             <p className="text-gray-600">
-              You're logged in as a <span className="font-medium capitalize">{user.role}</span> user.
+              You&lsquo;re logged in as a <span className="font-medium capitalize">{user.role}</span> user.
             </p>
           </div>
 

@@ -5,11 +5,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7f60bfb7-8ec0-4078-b4b0-7cdcd9d15dd8" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/../socits-fastapi-backend/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/../socits-fastapi-backend/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/_data-access/api-routes.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/dashboard/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/dashboard/DashboardPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/DashboardPage.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/dashboard/layouts/LayoutsPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/layouts/LayoutsPage.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/profile/login/LoginPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/LoginPage.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -40,10 +39,10 @@
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;auth-gui&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;test-deploy&quot;,
     &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
     &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/fraser/Documents/GUSS/SOCITS/socits-floorplan-editing/socits-react-app&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/fraser/Documents/guts2025/plane-game&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
@@ -72,7 +71,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-9c94529fcfe0-JavaScript-WS-252.26199.162" />
+        <option value="bundled-js-predefined-1d06a55b98c1-0b3e54e931b4-JavaScript-WS-241.18034.50" />
       </set>
     </attachedChunks>
   </component>
@@ -91,6 +90,9 @@
       <workItem from="1758561126079" duration="780000" />
       <workItem from="1758561919884" duration="822000" />
       <workItem from="1758562746951" duration="2460000" />
+      <workItem from="1761391202554" duration="39000" />
+      <workItem from="1761770610617" duration="577000" />
+      <workItem from="1761771873085" duration="846000" />
     </task>
     <servers />
   </component>
