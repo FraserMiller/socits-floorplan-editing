@@ -15,4 +15,4 @@ COPY . .
 EXPOSE 3000
 
 # Command for development with hot reload
-CMD ["npm", "run", "dev"] 
+CMD ["npm", "run", "build"] 
