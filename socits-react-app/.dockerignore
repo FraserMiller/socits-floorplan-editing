@@ -12,3 +12,5 @@ README.md
 .vercel
 .DS_Store
 *.tsbuildinfo 
+.next
+node_moduals

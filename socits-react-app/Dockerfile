@@ -1,11 +1,20 @@
 FROM node:18-alpine AS base
 
+FROM base AS deps
 WORKDIR /app
-# Copy package files
 COPY yarn.lock package.json ./
-COPY . . 
 RUN yarn install
+
+FROM base as builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
 RUN yarn next build
-# Expose port
+
+FROM base as runner
+WORKDIR /app
+RUN yarn install --production
+COPY --from=builder /app/.next .next
+COPY --from=builder /app/public ./public
 EXPOSE 3000
-CMD ["yarn","run","start"] 
+CMD ["yarn","next","start"] 
