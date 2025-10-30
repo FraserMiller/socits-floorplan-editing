@@ -1,21 +1,11 @@
-FROM node:18-alpine
+FROM node:18-alpine AS base
 
 WORKDIR /app
-
 # Copy package files
-COPY package*.json ./
-
-# Install dependencies
-RUN npm install
-
-# Copy application code
-COPY . .
-
-# Builds the product
-RUN npm run build
-
+COPY yarn.lock package.json ./
+COPY . . 
+RUN yarn install
+RUN yarn next build
 # Expose port
 EXPOSE 3000
-
-# Command for development with hot reload
-CMD ["npm", "run", "start"]
+CMD ["yarn","run,"start"] 

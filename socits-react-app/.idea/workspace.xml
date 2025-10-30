@@ -6,9 +6,9 @@
   <component name="ChangeListManager">
     <list default="true" id="7f60bfb7-8ec0-4078-b4b0-7cdcd9d15dd8" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/dashboard/DashboardPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/DashboardPage.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/dashboard/layouts/LayoutsPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/layouts/LayoutsPage.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/profile/login/LoginPage.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/profile/login/LoginPage.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/yarn.lock" beforeDir="false" afterPath="$PROJECT_DIR$/yarn.lock" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -92,7 +92,7 @@
       <workItem from="1758562746951" duration="2460000" />
       <workItem from="1761391202554" duration="39000" />
       <workItem from="1761770610617" duration="577000" />
-      <workItem from="1761771873085" duration="846000" />
+      <workItem from="1761771873085" duration="4085000" />
     </task>
     <servers />
   </component>
