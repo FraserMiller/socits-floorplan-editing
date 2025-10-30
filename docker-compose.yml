@@ -62,9 +62,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
-    volumes:
-      - ./socits-fastapi-backend:/app
-      - /app/node_modules
     environment:
       - PYTHONPATH=/app
     env_file:
@@ -83,9 +80,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
-    volumes:
-      - ./socits-react-app:/app
-      - /app/node_modules
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8000
     depends_on:
