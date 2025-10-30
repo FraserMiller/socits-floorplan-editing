@@ -8,4 +8,4 @@ RUN yarn install
 RUN yarn next build
 # Expose port
 EXPOSE 3000
-CMD ["yarn","run,"start"] 
+CMD ["yarn","run","start"] 
