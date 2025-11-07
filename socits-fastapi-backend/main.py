@@ -65,9 +65,15 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 password_hasher = PasswordHasher() # Argon2
 
 
-async def verify_password(passwrd: str, slt: bytes,stored_passwrd: str) -> bool:
-    result = password_hasher.hash(password=passwrd,salt=slt) == stored_passwrd
-    return result 
+async def verify_password(passwrd: str, slt: bytes, stored_passwrd: str) -> bool:
+    try:
+        # Argon2's verify() method extracts the salt from the stored hash automatically
+        # The salt parameter is not needed for verification
+        password_hasher.verify(stored_passwrd, passwrd)
+        return True
+    except Exception:
+        # If verification fails, Argon2 raises an exception
+        return False 
 
 async def verify_user(username: str, password : str):
     res_get_user = await user_db.get_user(username)
@@ -207,7 +213,7 @@ async def logout(resp : Response, req : Request):
                 detail = "No access token found, thus cannot logout",
                 headers = {"WWW-Authenticate" : "bearer"}
                 )
-    resp.delete_cookie(key="access_token")
+    resp.delete_cookie(key="socits_token", domain="localhost")
 
 @app.post("/sign_up")
 async def sign_up(email : Annotated[str , Form()], password : Annotated[str, Form()], confpassword : Annotated [str, Form()]) -> models.user.Public_User:

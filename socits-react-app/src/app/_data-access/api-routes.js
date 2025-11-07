@@ -40,20 +40,14 @@ export async function userSignUpRequest(formData){
     })
 }
 
-// Layout API functions
-async function getAuthHeaders() {
-    const token = localStorage.getItem('access_token')
-    return {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-    }
-}
-
+// Layout API functions - using HttpOnly cookies
 async function getUserLayouts() {
-    const headers = await getAuthHeaders()
     return await fetch(API_ADDR + '/layouts', {
         method: 'GET',
-        headers: headers
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json'
+        }
     }).then(response => {
         if (!response.ok) {
             throw new Error('Failed to fetch layouts')
@@ -63,10 +57,12 @@ async function getUserLayouts() {
 }
 
 async function createLayout(layoutData) {
-    const headers = await getAuthHeaders()
     return await fetch(API_ADDR + '/layouts', {
         method: 'POST',
-        headers: headers,
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json'
+        },
         body: JSON.stringify(layoutData)
     }).then(response => {
         if (!response.ok) {
@@ -77,10 +73,12 @@ async function createLayout(layoutData) {
 }
 
 async function updateLayout(layoutId, layoutData) {
-    const headers = await getAuthHeaders()
     return await fetch(API_ADDR + `/layouts/${layoutId}`, {
         method: 'PUT',
-        headers: headers,
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json'
+        },
         body: JSON.stringify(layoutData)
     }).then(response => {
         if (!response.ok) {
@@ -91,10 +89,12 @@ async function updateLayout(layoutId, layoutData) {
 }
 
 async function deleteLayout(layoutId) {
-    const headers = await getAuthHeaders()
     return await fetch(API_ADDR + `/layouts/${layoutId}`, {
         method: 'DELETE',
-        headers: headers
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json'
+        }
     }).then(response => {
         if (!response.ok) {
             throw new Error('Failed to delete layout')

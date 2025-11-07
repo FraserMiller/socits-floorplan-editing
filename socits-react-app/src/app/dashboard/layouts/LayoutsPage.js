@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import { getUserLayouts, createLayout, updateLayout, deleteLayout } from '../../_data-access/api-routes'
+import { getUserLayouts, createLayout, updateLayout, deleteLayout, fetchCurrentUser, userLogoutRequest } from '../../_data-access/api-routes'
 
 export default function LayoutsDashboard() {
   const [layouts, setLayouts] = useState([])
@@ -9,13 +9,15 @@ export default function LayoutsDashboard() {
   // Load layouts from database and check authentication
   useEffect(() => {
     const loadLayouts = async () => {
-      const token = localStorage.getItem('access_token')
-      if (!token) {
-        window.location.href = '/profile/login'
-        return
-      }
-      
+      // Check authentication using HttpOnly cookies
       try {
+        const authResp = await fetchCurrentUser()
+        if (authResp.status === 401) {
+          window.location.href = '/profile/login'
+          return
+        }
+        
+        // If authenticated, load layouts
         const userLayouts = await getUserLayouts()
         setLayouts(userLayouts)
       } catch (error) {
@@ -637,9 +639,21 @@ export default function LayoutsDashboard() {
                 </div>
                 
                 <button
-                  onClick={() => {
-                    localStorage.removeItem('access_token')
-                    window.location.href = '/profile/login'
+                  onClick={async () => {
+                    try {
+                      const resp = await userLogoutRequest()
+                      if (resp.status === 200) {
+                        window.location.href = '/profile/login'
+                      } else {
+                        console.error('Logout failed:', resp.status)
+                        // Still redirect on error
+                        window.location.href = '/profile/login'
+                      }
+                    } catch (error) {
+                      console.error('Logout error:', error)
+                      // Still redirect on error
+                      window.location.href = '/profile/login'
+                    }
                   }}
                   className="bg-gray-100 text-gray-700 px-3 py-2 rounded-lg text-sm hover:bg-gray-200 transition-colors"
                 >
