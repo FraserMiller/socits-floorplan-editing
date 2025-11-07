@@ -168,14 +168,36 @@ async def get_current_verified_user(user : Annotated[user_db.User, Depends(get_c
                 headers = {"WWW-Authenticate" : "bearer"}
                 )
     else:
-        if user.user_role and user.user_role.roleName is "Unverified":
+        if user.user_role and user.user_role.roleName == "Unverified":
             return None
         return user
+
+async def get_current_admin_user(user : Annotated[user_db.User, Depends(get_current_user)]):
+    # Check if user has Admin role
+    if user.user_role is None or user.user_role.roleName != "Admin":
+        raise HTTPException(
+                status_code = status.HTTP_403_FORBIDDEN,
+                detail = "Admin access required",
+                headers = {"WWW-Authenticate" : "bearer"}
+                )
+    return user
 
 @app.get("/current_user")
 async def get_user_dashboard(user : Annotated[user_db.User, Depends(get_current_user)]):
     print(f"found user: {user}" )
-    return {"current_user": user}
+    # Return user with role flattened for easier frontend access
+    role_name = user.user_role.roleName if user.user_role else None
+    return {
+        "current_user": {
+            "id": user.id,
+            "email": user.email,
+            "role": role_name,
+            "user_role": {
+                "id": user.user_role.id if user.user_role else None,
+                "roleName": role_name
+            } if user.user_role else None
+        }
+    }
 
 @app.post("/token")
 async def login(form_data : Annotated[OAuth2PasswordRequestForm, Depends()], resp: Response):
@@ -359,3 +381,17 @@ async def delete_layout(layout_id: int, user: Annotated[user_db.User, Depends(ge
             detail="Layout not found"
         )
     return {"message": "Layout deleted successfully"}
+
+# Admin endpoints
+@app.get("/admin/users", response_model=List[models.user.Public_User])
+async def get_all_users_admin(admin_user: Annotated[user_db.User, Depends(get_current_admin_user)]):
+    """Get all users - Admin only"""
+    users = await user_db.get_all_users()
+    return [
+        models.user.Public_User(
+            id=user.id,
+            email=user.email,
+            role=user.user_role.roleName if user.user_role else "Unknown"
+        )
+        for user in users
+    ]

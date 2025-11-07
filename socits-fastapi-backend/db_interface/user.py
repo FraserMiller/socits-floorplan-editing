@@ -80,6 +80,14 @@ async def get_role(role_name : str):
             return result
     return None
 
+async def get_all_users():
+    """Get all users from the database"""
+    for sesh in get_session():
+        statement = select(User)
+        results = sesh.exec(statement).all()
+        return results
+    return []
+
 async def init_test_users():
     print("Starting DB init")
 

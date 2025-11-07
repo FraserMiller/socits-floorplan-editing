@@ -103,5 +103,20 @@ async function deleteLayout(layoutId) {
     })
 }
 
+export async function getAllUsers() {
+    return fetch(`${API_ADDR}/admin/users`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    }).then(response => {
+        if (!response.ok) {
+            throw new Error('Failed to fetch users')
+        }
+        return response.json()
+    })
+}
+
 export default userLoginRequest;
 export { getUserLayouts, createLayout, updateLayout, deleteLayout };
