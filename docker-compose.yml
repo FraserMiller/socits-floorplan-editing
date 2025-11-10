@@ -63,9 +63,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
-    volumes:
-      - ./socits-fastapi-backend:/app
-      - /app/node_modules
     environment:
       - PYTHONPATH=/app
     env_file:
