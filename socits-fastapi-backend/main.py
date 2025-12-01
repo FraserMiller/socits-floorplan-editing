@@ -53,7 +53,8 @@ JWT_EXP = 15 # default JWT time duration in minutes
 FRONTEND_ORIGIN = get_env_var("ORIGIN")
 
 #CORS confi
-origins= ["http://localhost:3000",f'http://{FRONTEND_ORIGIN}:3000',]
+# TEST origins= ["http://localhost:3000",f'http://{FRONTEND_ORIGIN}:3000',]
+origins= [f'http://{FRONTEND_ORIGIN}:3000',]
         
 app.add_middleware(
         CORSMiddleware,

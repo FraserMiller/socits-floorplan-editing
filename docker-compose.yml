@@ -55,8 +55,6 @@ services:
       - socits-network
     ports:
       - 8080:8080
-    export:
-      - "8080"
   backend:
     build:
       context: ./socits-fastapi-backend
@@ -81,8 +79,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
-    expose:
-      - "3000"
     volumes:
       - ./socits-react-app:/app
       - /app/node_modules

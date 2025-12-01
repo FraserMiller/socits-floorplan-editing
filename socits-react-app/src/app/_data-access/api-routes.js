@@ -1,5 +1,5 @@
 
-const API_ADDR = process.env.API_ADDR || 'http://localhost:8000';
+const API_ADDR = process.env.API_ADDR //|| 'http://localhost:8000';
 
 export async function userLoginRequest(formData){
     return await fetch(`${API_ADDR}/token`,{
